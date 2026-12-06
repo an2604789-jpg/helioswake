@@ -69,20 +69,21 @@ export function buildStagedShotState(shotName, seed = 17) {
       khora.lidarLogged = false;
       state.callouts.length = 0;
       state.echoes.length = 0;
-      // 将飞船置于 KHORA-IV 与 AETHER GIANT 之间更开阔的西南航道，留足船头净空与尾迹弧线
-      state.ship.x = aether.x - 134;
-      state.ship.y = aether.y + 56;
-      state.ship.vx = 96;
-      state.ship.vy = -76;
-      state.ship.angle = Math.atan2(khora.y - state.ship.y, khora.x - state.ship.x);
+      state.ship.wake.length = 0;
+      state.throttleMode = 'thrift';
+      // 将飞船置于 KHORA-IV 与 AETHER GIANT 西南开阔顺流弯道，以平滑弧线滑行，彻底消除急折角尾迹
+      state.ship.x = aether.x - 146;
+      state.ship.y = aether.y + 44;
+      state.ship.vx = 104;
+      state.ship.vy = -52;
+      state.ship.angle = Math.atan2(state.ship.vy, state.ship.vx);
       state.selectedSiteId = 'khora-iv';
       state.hoveredSiteId = 'khora-iv';
 
-      // 先跑出柔和金色太阳风弧形尾迹，再触发扩散半径清晰可控的雷达脉冲波
-      stepFrames(state, 20, { ship: { thrust: 1, turn: 0, overburn: false }, rover: IDLE_INPUT.rover });
+      stepFrames(state, 24, { ship: { thrust: 1, turn: -0.22, overburn: false }, rover: IDLE_INPUT.rover });
       triggerPulseScan(state);
-      stepFrames(state, 12, { ship: { thrust: 1, turn: 0, overburn: false }, rover: IDLE_INPUT.rover });
-      state.toast = { text: 'SLINGSHOT CORRIDOR · PULSE LIDAR SWEEPING RING II', timer: 2.4 };
+      stepFrames(state, 13, { ship: { thrust: 1, turn: -0.14, overburn: false }, rover: IDLE_INPUT.rover });
+      state.toast = { text: 'COAST SAIL · SLINGSHOT CORRIDOR & LIDAR BEARINGS', timer: 2.4 };
     }
     state.pendingSfx.length = 0;
     return { state, frozen: true };
@@ -93,18 +94,25 @@ export function buildStagedShotState(shotName, seed = 17) {
     flyAndSurvey(state, 'ochre-mesa', 'surface_sweep');
     flyAndSurvey(state, 'basalt-anvil', 'deep_core_drill');
 
-    // 停靠 KHORA-IV 并放下六轮探测车，向前开进并启动地面垂直震波光锥
+    // 停靠 KHORA-IV 并放下六轮探测车，等待安全前方的冰泉进入活跃喷发并同步释放震波光锥
     const khora = state.sites.find((s) => s.id === 'khora-iv');
     if (khora) {
       khora.scanned = true;
       enterSurfaceSurvey(state, khora);
-      stepFrames(state, 22, { ship: IDLE_INPUT.ship, rover: { left: false, right: true, scanPressed: false } });
+      stepFrames(state, 18, { ship: IDLE_INPUT.ship, rover: { left: false, right: true, scanPressed: false } });
+      for (let t = 0; t < 240; t += 1) {
+        const hasVisiblePlume = (state.rover.vents || []).some(
+          (v) => v.active && Math.abs(v.x - state.rover.x) > 80,
+        );
+        if (hasVisiblePlume) break;
+        stepFrames(state, 1, IDLE_INPUT);
+      }
       stepExpedition(
         state,
         { ship: IDLE_INPUT.ship, rover: { left: false, right: true, scanPressed: true } },
         1 / 60,
       );
-      stepFrames(state, 18, { ship: IDLE_INPUT.ship, rover: { left: false, right: true, scanPressed: false } });
+      stepFrames(state, 14, { ship: IDLE_INPUT.ship, rover: { left: false, right: true, scanPressed: false } });
     }
     state.pendingSfx.length = 0;
     return { state, frozen: true };

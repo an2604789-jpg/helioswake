@@ -50,6 +50,25 @@ export function triggerPulseScan(state) {
     hitIds: new Set(),
   });
 
+  // 为最远未能直击到的未扫描外环星体发射 3 道三角测量方位回波线（Lidar Bearings）
+  state.bearings = state.sites
+    .filter((s) => !s.scanned)
+    .map((s) => {
+      const dx = s.x - state.ship.x;
+      const dy = s.y - state.ship.y;
+      return {
+        siteId: s.id,
+        angle: Math.atan2(dy, dx),
+        dist: Math.hypot(dx, dy),
+        ring: s.ring,
+        hasMutation: Boolean(s.mutationId),
+        life: 2.8,
+        maxLife: 2.8,
+      };
+    })
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, 3);
+
   state.pendingSfx.push('scan');
   return true;
 }
@@ -135,5 +154,10 @@ export function stepScanner(state, dt) {
     c.y -= 18 * dt;
     c.life -= dt;
     if (c.life <= 0) state.callouts.splice(i, 1);
+  }
+
+  for (let i = state.bearings.length - 1; i >= 0; i -= 1) {
+    state.bearings[i].life -= dt;
+    if (state.bearings[i].life <= 0) state.bearings.splice(i, 1);
   }
 }

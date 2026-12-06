@@ -49,15 +49,15 @@ export function generateStarSystem(seed = 17) {
 
   // 太阳风顺流航道（金色切线流带）
   const slipstreams = [
-    { ring: 1.55, radius: 205, startAng: -0.95, span: 1.45, dir: 1 },
-    { ring: 2.15, radius: 282, startAng: 1.75, span: 1.55, dir: 1 },
-    { ring: 2.75, radius: 342, startAng: -0.45, span: 1.25, dir: -1 },
+    { ring: 1.55, radius: 184, startAng: -0.95, span: 1.45, dir: 1 },
+    { ring: 2.15, radius: 252, startAng: 1.75, span: 1.55, dir: 1 },
+    { ring: 2.75, radius: 312, startAng: -0.45, span: 1.25, dir: -1 },
   ];
 
   // 离子风暴 pocket（逆流惩罚区；发现 Ion Sail 后变成免费超级加速）
   const squalls = [
-    { angle: 1.25, orbitR: 255, radius: 52, orbitSpeed: 0.011 },
-    { angle: 3.92, orbitR: 325, radius: 58, orbitSpeed: -0.008 },
+    { angle: 1.25, orbitR: 228, radius: 48, orbitSpeed: 0.011 },
+    { angle: 3.92, orbitR: 288, radius: 54, orbitSpeed: -0.008 },
   ].map((sq) => ({
     ...sq,
     x: STAR_CENTER.x + Math.cos(sq.angle) * sq.orbitR,
@@ -133,7 +133,7 @@ export function sampleFlowField(state, x, y) {
 /** 计算当前所处星环编号 */
 export function getRingAtPoint(x, y) {
   const dist = Math.hypot(x - STAR_CENTER.x, (y - STAR_CENTER.y) / 0.84);
-  if (dist < 205) return 1;
-  if (dist < 318) return 2;
+  if (dist < 185) return 1;
+  if (dist < 285) return 2;
   return 3;
 }

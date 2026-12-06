@@ -1,13 +1,14 @@
-// 牛顿惯性推进、漂移尾迹、引力弹弓节油与航线返航安全圈预测
-import { PHYSICS, STAR_CENTER } from './config.js';
+// 牛顿惯性推进、漂移尾迹、三档巡航节油、切线避日导航与航线安全圈预测
+import { PHYSICS, STAR_CENTER, THROTTLE_MODES } from './config.js';
 import { sampleFlowField } from './starfield.js';
+import { computeSunSafeHeading } from './hazards.js';
 
 /** 推进飞船牛顿飞行、引力弹弓加成与日冕充能 */
 export function stepShipFlight(state, input, dt) {
   const ship = state.ship;
   const flow = sampleFlowField(state, ship.x, ship.y);
 
-  // 自动导航至目标天体（点击天体触发，防过冲吸附）
+  // 自动导航至目标天体（点击天体触发，切线绕避日冕并防过冲吸附）
   if (state.autopilotTargetId) {
     const target = state.sites.find((s) => s.id === state.autopilotTargetId);
     if (target) {
@@ -22,10 +23,10 @@ export function stepShipFlight(state, input, dt) {
         ship.vy *= 0.25;
         state.autopilotTargetId = null;
       } else {
-        const desired = Math.atan2(dy, dx);
+        const desired = computeSunSafeHeading(ship, target, Boolean(state.mutations.corona_skim));
         const diff = Math.atan2(Math.sin(desired - ship.angle), Math.cos(desired - ship.angle));
-        ship.angle += Math.sign(diff) * Math.min(Math.abs(diff), PHYSICS.turnSpeed * dt * 1.4);
-        if (Math.abs(diff) < 0.7 && dist > 32) {
+        ship.angle += Math.sign(diff) * Math.min(Math.abs(diff), PHYSICS.turnSpeed * dt * 1.45);
+        if (Math.abs(diff) < 0.72 && dist > 32) {
           input = { ...input, thrust: 1 };
         }
       }
@@ -38,21 +39,24 @@ export function stepShipFlight(state, input, dt) {
     ship.angle += input.turn * PHYSICS.turnSpeed * dt;
   }
 
+  const activeThrottle = input.overburn
+    ? THROTTLE_MODES.overburn
+    : (THROTTLE_MODES[state.throttleMode] || THROTTLE_MODES.cruise);
+
   let thrusting = false;
   let burnRate = 0;
 
   if (input.thrust > 0 && state.fuel > 0) {
     thrusting = true;
-    const overburn = input.overburn ? PHYSICS.overburnMult : 1;
     const ionSailActive = flow.inSquall && Boolean(state.mutations.ion_sail);
     const sailBoost = flow.inSlipstream ? 1.32 * ship.sailEfficiency : 1.0;
-    const accel = PHYSICS.thrustAccel * overburn * sailBoost * (ionSailActive ? 1.8 : 1);
+    const accel = PHYSICS.thrustAccel * activeThrottle.thrustMult * sailBoost * (ionSailActive ? 1.8 : 1);
 
     ship.vx += Math.cos(ship.angle) * accel * dt;
     ship.vy += Math.sin(ship.angle) * accel * dt;
 
-    // 引力弹弓 / 顺流 / Ion Sail 均显著节油，供 Codex 柱状图真实统计
-    const baseBurn = PHYSICS.baseBurnPerSec * (input.overburn ? 1.85 : 1) * dt;
+    // 引力弹弓 / 顺流 / Coast 档位 / Ion Sail 均显著节油，供 Codex 柱状图真实统计
+    const baseBurn = PHYSICS.baseBurnPerSec * activeThrottle.burnMult * dt;
     let actualBurn = baseBurn;
     if (ionSailActive) {
       actualBurn = 0;
@@ -77,8 +81,8 @@ export function stepShipFlight(state, input, dt) {
     ship.vy += flow.windVy * dt * 0.85;
   }
 
-  // 惯性阻尼
-  const drag = Math.exp(-PHYSICS.linearDrag * dt);
+  // 惯性阻尼（COAST 档位阻力更小、滑行更远）
+  const drag = Math.exp(-PHYSICS.linearDrag * activeThrottle.dragMult * dt);
   ship.vx *= drag;
   ship.vy *= drag;
 
@@ -134,11 +138,12 @@ export function predictRoute(state, targetX, targetY) {
   const midY = (ship.y + targetY) * 0.5;
   const midFlow = sampleFlowField(state, midX, midY);
 
+  const tMode = THROTTLE_MODES[state.throttleMode] || THROTTLE_MODES.cruise;
   const hasSlingshot = Boolean(midFlow.slingshotSite || midFlow.inSlipstream);
-  const directFuel = (dist / 135) * PHYSICS.baseBurnPerSec;
+  const directFuel = (dist / 135) * PHYSICS.baseBurnPerSec * tMode.burnMult;
   const estimatedFuel = Math.max(1, Math.round(directFuel * (hasSlingshot ? 1 - PHYSICS.slingshotSavings : 1)));
   const savingsPct = hasSlingshot ? 55 : 0;
-  const travelDays = Math.max(0.4, Number(((dist / 120) * 0.65).toFixed(1)));
+  const travelDays = Math.max(0.4, Number((((dist / 120) * 0.65) / Math.max(0.7, tMode.thrustMult)).toFixed(1)));
 
   // 找最近可用中继/母港计算安全返航圈半径
   let minRelayDist = Infinity;
@@ -148,9 +153,9 @@ export function predictRoute(state, targetX, targetY) {
       if (d < minRelayDist) minRelayDist = d;
     }
   }
-  const returnFuelNeeded = Math.round((minRelayDist / 135) * PHYSICS.baseBurnPerSec * 0.75);
+  const returnFuelNeeded = Math.round((minRelayDist / 135) * PHYSICS.baseBurnPerSec * tMode.burnMult * 0.75);
   const safeAfterArrival = state.fuel - estimatedFuel >= returnFuelNeeded * 0.85;
-  const safeRadiusPx = Math.max(55, (state.fuel / PHYSICS.baseBurnPerSec) * 98);
+  const safeRadiusPx = Math.max(55, (state.fuel / (PHYSICS.baseBurnPerSec * tMode.burnMult)) * 98);
 
   return {
     dist,

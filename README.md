@@ -6,22 +6,23 @@
 
 **HELIOSWAKE** is an offline celestial star-atlas space exploration game where solar-wind navigation, gravity slingshots, active lidar echoes, and planetary surface rover surveys form a causal discovery loop before a 30-day solar eclipse closes the frontier.
 
-## Core Loop: Discovery -> Route Mutation
+## Core Loop: Discovery -> Route Mutation (v2)
 
-1. **Fly the Sunlit Three-Ring Frontier**: Steer one of three asymmetric survey clippers (`AURELIA-7 · PATHFINDER`, `ZEPHYR-3 · SLINGSHOT`, `VANGUARD-9 · DEEP DIVER`) through Ring I, Ring II (`2.2x`), and Ring III (`4.0x`).
-2. **Ride Solar-Wind Slipstreams & -55% Gravity Slingshots**: Hover over any scanned world or arc through `AETHER GIANT` corridors to preview fuel expenditure and safe-return range.
-3. **Pulse Lidar Scanning**: Trigger expanding `[Space]` sonar waves to uncover hidden Ring III relics, pin mutation caches, and chart echo trajectories.
-4. **Planetary Rover Geological Survey (`[E]`)**: Drop into a live side-view cross-section on each world, drive across alien ridges (`[A/D]`), pulse subsurface strata (`[Space]`), and choose between:
+1. **Fly the Sunlit Three-Ring Frontier**: Steer one of three asymmetric survey clippers (`AURELIA-7 · PATHFINDER`, `ZEPHYR-3 · SLINGSHOT`, `VANGUARD-9 · DEEP DIVER`) across Ring I, Ring II (`2.2x`), and Ring III (`4.0x`). Switch flight throttle (`[C]`) between `COAST` (extended golden sails, 58% fuel burn), `CRUISE`, and `BURN`.
+2. **Navigate Asteroid Hazards & Sun-Safe Slingshots**: Thread 44 orbiting belt asteroids with clear pass corridors, hover over scanned worlds for fuel-adjusted route previews (`-55%` gravity slingshots around `AETHER GIANT` and slipstreams), and rely on tangent sun-safe click autopilot.
+3. **Pulse Lidar Scanning & Triangulation Bearings**: Trigger expanding `[Space]` sonar waves to unveil Ring III fogged worlds and project 3 directional **Lidar Bearings** toward unscanned outer targets.
+4. **Planetary Rover Geological Survey & Geyser Vents (`[E]`)**: Drop into bespoke planetary horizons and subsurface cross-sections, drive around erupting **Thermal/Cryo Geyser Vents** (`[A/D]`), lock subsurface strata (`[Space]`), and choose between:
    - `[1] Surface Sweep` (`-4 Fuel`, safe ridge capture)
    - `[2] Deep Core Drill` (`-12 Fuel`, unlocks permanent ship **Route Mutations**: `Corona Skim`, `Ion Sail Loom`, `Echo Lens`, `Warp Cartograph`)
    - `[3] Deploy Relay Spire` (`-8 Fuel -> +35 Fuel, +10% Hull`, extends permanent safe-return anchors)
-5. **Expedition Codex (`[L]`)**: Track direct baseline fuel vs. actual slingshot/wind consumption, ring completion, and causality logs.
+5. **Expedition Codex & Three-Ring Frontier Radar (`[L]`)**: Track Fuel Strategy efficiency bars alongside a live **3-Ring Frontier Radar**, route legs, unlocked mutations, and live feat grades (`SLINGSHOT ACE`, `RULE BREAKER`, `RELAY ARCHITECT`, `RING III PIONEER`).
 
 ## Controls
 
-- `W` / `A` / `D` or Arrow Keys: Thrust & Steer (`Q` / `Shift` for Overburn)
-- `Click`: Steer toward heading or autopilot to a scanned body
-- `Space`: Pulse Lidar Scan (in orbit) / Subsurface Seismic Beam (on surface)
+- `W` / `A` / `D` or Arrow Keys: Thrust & Steer (`Q` / `Shift` for momentary Burn boost)
+- `C`: Cycle Throttle Mode (`COAST` / `CRUISE` / `BURN`)
+- `Click`: Steer toward heading or sun-safe tangent autopilot to a scanned body
+- `Space`: Pulse Lidar Scan & Bearings (in orbit) / Subsurface Seismic Beam (on surface)
 - `E`: Deploy Planetary Rover / Return to Orbit
 - `1` / `2` / `3`: Surface Survey Actions (Sweep / Deep Core Drill / Relay Spire)
 - `L` / `M`: Open Expedition Codex / Toggle Audio

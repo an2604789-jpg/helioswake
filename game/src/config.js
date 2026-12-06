@@ -2,7 +2,7 @@
 
 export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 800;
-export const STAR_CENTER = { x: 495, y: 425 };
+export const STAR_CENTER = { x: 495, y: 384 };
 
 export const PHYSICS = {
   thrustAccel: 245,
@@ -17,10 +17,16 @@ export const PHYSICS = {
   baseScanRadius: 215,
   scanSpeed: 360,
   eclipseDays: 30,
-  daysPerSec: 0.34,
+  daysPerSec: 0.26,
   coronaDangerRadius: 72,
   coronaSkimRadius: 98,
   dockRadius: 42,
+};
+
+export const THROTTLE_MODES = {
+  thrift: { id: 'thrift', label: 'COAST', thrustMult: 0.68, burnMult: 0.58, dragMult: 0.72, color: '#33d6c8' },
+  cruise: { id: 'cruise', label: 'CRUISE', thrustMult: 1.0, burnMult: 1.0, dragMult: 1.0, color: '#fbbf24' },
+  overburn: { id: 'overburn', label: 'BURN', thrustMult: 1.65, burnMult: 1.75, dragMult: 1.05, color: '#f97316' },
 };
 
 export const CHARTERS = [
@@ -57,9 +63,9 @@ export const CHARTERS = [
 ];
 
 export const RING_SPECS = [
-  { id: 1, name: 'RING I · INNER ORBIT', radius: 145, yieldMult: 1.0, color: '#d4a359' },
-  { id: 2, name: 'RING II · TWILIGHT BELT', radius: 265, yieldMult: 2.2, color: '#33d6c8' },
-  { id: 3, name: 'RING III · OUTER ABYSS', radius: 372, yieldMult: 4.0, color: '#f59e0b' },
+  { id: 1, name: 'RING I · INNER ORBIT', radius: 132, yieldMult: 1.0, color: '#d4a359' },
+  { id: 2, name: 'RING II · TWILIGHT BELT', radius: 238, yieldMult: 2.2, color: '#33d6c8' },
+  { id: 3, name: 'RING III · OUTER ABYSS', radius: 332, yieldMult: 4.0, color: '#f59e0b' },
 ];
 
 export const MUTATIONS = {
@@ -144,7 +150,7 @@ export const SITE_TEMPLATES = [
     palette: ['#d9534f', '#522227', '#fbb657'],
     dataValue: 220,
     mutationId: 'ion_sail',
-    finding: 'Recovered woven graphene Ion Sail Loom from magnetic caldera rim.',
+    finding: 'Recovered Ion Sail Loom from magnetic caldera core.',
     strata: ['Scorched Pumice', 'Obsidian Conduit', 'Ion Sail Loom Cache'],
   },
   {

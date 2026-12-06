@@ -1,5 +1,5 @@
-// 顶部遥测 HUD、右侧实景发现日志、标题船型卡、地表决策浮层与结算弹窗同步
-import { CHARTERS, MUTATIONS, RING_SPECS } from './config.js';
+// 顶部遥测 HUD、巡航档位按钮、实景发现日志、标题船型卡、地表决策浮层与结算弹窗同步
+import { CHARTERS, MUTATIONS, RING_SPECS, THROTTLE_MODES } from './config.js';
 import { getRingAtPoint } from './starfield.js';
 
 const DOM = {
@@ -12,6 +12,7 @@ const DOM = {
   data: () => document.getElementById('hud-data'),
   found: () => document.getElementById('hud-found'),
   mutations: () => document.getElementById('hud-mutations'),
+  throttleBtn: () => document.getElementById('btn-throttle'),
   muteBtn: () => document.getElementById('btn-mute'),
   fieldLog: () => document.getElementById('field-log'),
   logCount: () => document.getElementById('log-count'),
@@ -110,6 +111,18 @@ export function syncHud(state, selectedCharterId, onSelectCharter) {
 
   DOM.muteBtn().textContent = state.muted ? '🔇' : '🔊';
 
+  const thrBtn = DOM.throttleBtn();
+  const scanBtn = document.getElementById('btn-scan');
+  if (thrBtn) {
+    thrBtn.classList.toggle('hidden', state.mode === 'surface');
+    const tSpec = THROTTLE_MODES[state.throttleMode] || THROTTLE_MODES.cruise;
+    thrBtn.textContent = `${tSpec.label} [C]`;
+    thrBtn.className = `hud-btn ${state.mode === 'surface' ? 'hidden ' : ''}${state.throttleMode === 'thrift' ? 'hud-btn-teal' : state.throttleMode === 'overburn' ? 'hud-btn-amber' : ''}`;
+  }
+  if (scanBtn) {
+    scanBtn.textContent = state.mode === 'surface' ? 'SEISMIC [Space]' : 'SCAN [Space]';
+  }
+
   // 开屏标题叠层
   const titleEl = DOM.titleOverlay();
   const showTitle = state.mode === 'title' && !state.codexOpen;
@@ -123,7 +136,10 @@ export function syncHud(state, selectedCharterId, onSelectCharter) {
   const showLog = state.mode === 'play' && !state.codexOpen;
   DOM.fieldLog().classList.toggle('hidden', !showLog);
   if (showLog) {
-    DOM.logCount().textContent = `${state.discoveryLog.length} LOGGED`;
+    const shownCount = Math.min(4, state.discoveryLog.length);
+    DOM.logCount().textContent = state.discoveryLog.length > 4
+      ? `${shownCount}/${state.discoveryLog.length} LOGGED`
+      : `${state.discoveryLog.length} LOGGED`;
     const logSignature = state.discoveryLog.slice(0, 4).map((e) => `${e.day}:${e.siteId}:${e.dataGain}`).join('|');
     if (DOM.logEntries().dataset.sig !== logSignature) {
       DOM.logEntries().dataset.sig = logSignature;

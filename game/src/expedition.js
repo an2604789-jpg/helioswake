@@ -1,9 +1,11 @@
-// 远征总控状态机：开局配置、探索-变异因果闭环、停靠判据与胜负结算
-import { CHARTERS, MUTATIONS, PHYSICS, STAR_CENTER } from './config.js';
+// 远征总控状态机：开局配置、探索-变异因果闭环、险境推进、停靠判据与胜负结算
+import { CHARTERS, MUTATIONS, PHYSICS, STAR_CENTER, THROTTLE_MODES } from './config.js';
 import { generateStarSystem, stepOrbits } from './starfield.js';
+import { generateAsteroidBelt, stepAsteroidsAndFlares } from './hazards.js';
 import { stepShipFlight } from './flight.js';
 import { stepScanner, emitCallout, emitParticles } from './scanner.js';
 import { enterSurfaceSurvey, stepRover, executeSurveyAction } from './rover.js';
+import { recordRouteLeg } from './milestones.js';
 
 /** 创建完整可序列化的远征状态 */
 export function createExpeditionState(charterId = 'pathfinder', seed = 17, mode = 'title') {
@@ -16,9 +18,13 @@ export function createExpeditionState(charterId = 'pathfinder', seed = 17, mode 
     mode,
     charterId: charter.id,
     charterName: charter.name,
+    throttleMode: 'cruise',
     seed,
     time: 0,
     windPhase: 0,
+    flarePhase: 0,
+    impactCooldown: 0,
+    hazardHits: 0,
     day: 1.0,
     eclipseDays: PHYSICS.eclipseDays,
     fuel: charter.fuel,
@@ -36,6 +42,7 @@ export function createExpeditionState(charterId = 'pathfinder', seed = 17, mode 
     sites: system.sites,
     slipstreams: system.slipstreams,
     squalls: system.squalls,
+    asteroids: generateAsteroidBelt(seed),
 
     ship: {
       x: home.x + 28,
@@ -60,10 +67,13 @@ export function createExpeditionState(charterId = 'pathfinder', seed = 17, mode 
     },
 
     scanWaves: [],
+    bearings: [],
     echoes: [],
     particles: [],
     callouts: [],
     pendingSfx: [],
+    routeHistory: [],
+    lastAnchorPos: { x: home.x, y: home.y },
 
     discoveryLog: [
       {
@@ -116,6 +126,9 @@ export function findNearestDockableSite(state) {
 export function recordDiscoveryResult(state, result) {
   if (!result || !result.ok) return;
   const { site, dataGain, mutationId, headline, routeEffect } = result;
+  recordRouteLeg(state, state.lastAnchorPos.x, state.lastAnchorPos.y, site);
+  state.lastAnchorPos = { x: site.x, y: site.y };
+
   state.discoveryLog.unshift({
     day: Math.min(state.eclipseDays, Math.floor(state.day)),
     siteId: site.id,
@@ -144,6 +157,17 @@ export function recordDiscoveryResult(state, result) {
     state.toast = { text: `${site.name} ARCHIVED (+${dataGain} DATA)`, timer: 2.3 };
     state.pendingSfx.push('discovery');
   }
+}
+
+/** 切换巡航节油/常规/强推档位 */
+export function cycleThrottleMode(state) {
+  if (state.mode !== 'play') return;
+  const order = ['thrift', 'cruise', 'overburn'];
+  const next = order[(order.indexOf(state.throttleMode) + 1) % order.length];
+  state.throttleMode = next;
+  const spec = THROTTLE_MODES[next];
+  state.toast = { text: `THROTTLE: ${spec.label} MODE (${Math.round(spec.burnMult * 100)}% FUEL RATE)`, timer: 1.9 };
+  state.pendingSfx.push('echo');
 }
 
 /** 玩家按 [E] 或点击按钮着陆/返回轨道 */
@@ -206,6 +230,7 @@ export function stepExpedition(state, input, dt) {
 
   if (state.mode === 'title') {
     stepOrbits(state, dt * 0.45);
+    stepAsteroidsAndFlares(state, dt);
     // 标题视图下保持恒星周围微弱自转与优雅航迹感
     const ang = state.time * 0.22 - 0.55;
     state.ship.x = STAR_CENTER.x + Math.cos(ang) * 145;
@@ -229,6 +254,7 @@ export function stepExpedition(state, input, dt) {
 
   if (state.mode === 'surface') {
     stepOrbits(state, dt * 0.15);
+    stepAsteroidsAndFlares(state, dt);
     stepRover(state, input.rover, dt);
     state.day = Math.min(state.eclipseDays, state.day + dt * PHYSICS.daysPerSec * 0.35);
     if (state.day >= state.eclipseDays) {
@@ -241,6 +267,7 @@ export function stepExpedition(state, input, dt) {
 
   stepOrbits(state, dt);
   stepShipFlight(state, input.ship, dt);
+  stepAsteroidsAndFlares(state, dt);
   stepScanner(state, dt);
 
   const dock = findNearestDockableSite(state);

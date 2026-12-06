@@ -1,5 +1,6 @@
-// 发现图鉴与航线效率总览 Codex 面板（真实数据统计 + Canvas 对比柱状图）
-import { MUTATIONS, RING_SPECS } from './config.js';
+// 发现图鉴、航线效率总览、里程碑成就与 Frontier 迷你雷达（真实数据统计）
+import { MUTATIONS, RING_SPECS, STAR_CENTER } from './config.js';
+import { evaluateMilestones } from './milestones.js';
 
 function escapeHtml(text) {
   return String(text)
@@ -57,13 +58,14 @@ export function renderCodexModal(state) {
     })
     .join('');
 
+  const ms = evaluateMilestones(state);
   document.getElementById('codex-rings').innerHTML = RING_SPECS.map((r) => {
     const ringSites = state.sites.filter((s) => s.ring === r.id);
     const done = ringSites.filter((s) => s.surveyed).length;
     return `
       <div class="ring-bar-box">
-        <div style="color:#935315;">RING ${r.id} (${r.yieldMult.toFixed(1)}×)</div>
-        <div style="font-size:15px;font-weight:900;color:#132035;">${done}/${ringSites.length} SURVEYED</div>
+        <div style="color:#935315;">RING ${r.id} (${r.yieldMult.toFixed(1)}× YIELD)</div>
+        <div style="font-size:14px;font-weight:900;color:#132035;">${done}/${ringSites.length} SURVEYED</div>
       </div>
     `;
   }).join('');
@@ -71,7 +73,8 @@ export function renderCodexModal(state) {
   const logPanelHeader = document.querySelector('.codex-log-full h3');
   if (logPanelHeader) {
     const shown = Math.min(6, state.discoveryLog.length);
-    logPanelHeader.textContent = `VERIFIED SURVEY LOG (LATEST ${shown} OF ${state.discoveryLog.length})`;
+    const featSummary = ms.items.map((m) => `${m.done ? '✓' : '○'} ${m.label}`).join(' · ');
+    logPanelHeader.textContent = `VERIFIED SURVEY LOG (${shown}/${state.discoveryLog.length}) · GRADE ${ms.grade} (${ms.unlockedCount}/4): ${featSummary}`;
   }
 
   document.getElementById('codex-log-table').innerHTML = state.discoveryLog
@@ -106,45 +109,92 @@ function drawFuelEfficiencyChart(state) {
   const maxVal = Math.max(direct, actual, saved, harvested, 40);
 
   const bars = [
-    { label: 'DIRECT BASELINE', value: direct, color: '#94a3b8' },
-    { label: 'ACTUAL BURNED', value: actual, color: '#c87a2b' },
-    { label: 'SLINGSHOT SAVED', value: saved, color: '#148f8a' },
-    { label: 'RELAY / CORONA +', value: harvested, color: '#0284c7' },
+    { label: 'DIRECT', value: direct, color: '#94a3b8' },
+    { label: 'BURNED', value: actual, color: '#c87a2b' },
+    { label: 'SAVED', value: saved, color: '#148f8a' },
+    { label: 'CORONA+', value: harvested, color: '#0284c7' },
   ];
 
-  // 参考虚线网格
+  // 左区（0..288px）：4 柱燃料效率对比图
+  const chartW = 288;
   ctx.strokeStyle = 'rgba(19, 32, 53, 0.10)';
   ctx.lineWidth = 1;
   for (let i = 1; i <= 3; i += 1) {
-    const gy = 34 + ((h - 72) * i) / 4;
+    const gy = 26 + ((h - 62) * i) / 4;
     ctx.beginPath();
-    ctx.moveTo(22, gy);
-    ctx.lineTo(w - 22, gy);
+    ctx.moveTo(10, gy);
+    ctx.lineTo(chartW - 10, gy);
     ctx.stroke();
   }
 
-  const slotW = (w - 48) / bars.length;
-  const baseLine = h - 28;
-  const maxH = h - 58;
+  const slotW = (chartW - 20) / bars.length;
+  const baseLine = h - 26;
+  const maxH = h - 56;
 
   bars.forEach((b, idx) => {
-    const bw = 62;
-    const bx = 24 + idx * slotW + (slotW - bw) * 0.5;
+    const bw = 42;
+    const bx = 10 + idx * slotW + (slotW - bw) * 0.5;
     const bh = Math.max(6, (b.value / maxVal) * maxH);
     const by = baseLine - bh;
 
     ctx.fillStyle = b.color;
     ctx.beginPath();
-    ctx.roundRect(bx, by, bw, bh, [6, 6, 0, 0]);
+    ctx.roundRect(bx, by, bw, bh, [5, 5, 0, 0]);
     ctx.fill();
 
-    ctx.font = '900 15px "Segoe UI", sans-serif';
+    ctx.font = '900 13px "Segoe UI", sans-serif';
     ctx.fillStyle = '#132035';
     ctx.textAlign = 'center';
-    ctx.fillText(`${b.value}u`, bx + bw / 2, by - 8);
+    ctx.fillText(`${b.value}u`, bx + bw / 2, by - 7);
 
-    ctx.font = '800 10px "Segoe UI", sans-serif';
+    ctx.font = '800 9.5px "Segoe UI", sans-serif';
     ctx.fillStyle = '#4b5a72';
-    ctx.fillText(b.label, bx + bw / 2, baseLine + 16);
+    ctx.fillText(b.label, bx + bw / 2, baseLine + 14);
   });
+
+  // 右区（294..456px）：迷你三环前沿探测雷达
+  const rx = 376;
+  const ry = h * 0.52;
+  ctx.fillStyle = '#0b1829';
+  ctx.beginPath();
+  ctx.roundRect(298, 6, w - 304, h - 12, 8);
+  ctx.fill();
+
+  const scale = 0.165;
+  for (const rSpec of RING_SPECS) {
+    ctx.beginPath();
+    ctx.ellipse(rx, ry, rSpec.radius * scale, rSpec.radius * scale * 0.84, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(212, 195, 163, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // 已勘探连线轨迹
+  for (const leg of state.routeHistory || []) {
+    ctx.beginPath();
+    ctx.moveTo(rx + (leg.x1 - STAR_CENTER.x) * scale, ry + (leg.y1 - STAR_CENTER.y) * scale);
+    ctx.lineTo(rx + (leg.x2 - STAR_CENTER.x) * scale, ry + (leg.y2 - STAR_CENTER.y) * scale);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
+  for (const s of state.sites) {
+    const sx = rx + (s.x - STAR_CENTER.x) * scale;
+    const sy = ry + (s.y - STAR_CENTER.y) * scale;
+    ctx.fillStyle = s.surveyed ? '#33d6c8' : s.scanned ? '#fde68a' : 'rgba(148, 163, 184, 0.45)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.surveyed ? 3.2 : 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(rx, ry, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = '800 9px "Segoe UI", sans-serif';
+  ctx.fillStyle = '#fde68a';
+  ctx.textAlign = 'center';
+  ctx.fillText('3-RING FRONTIER RADAR', rx, 19);
 }

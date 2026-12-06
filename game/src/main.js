@@ -1,11 +1,14 @@
 // 游戏主入口：严格按领域依赖顺序组织静态模块导入、输入事件与渲染主循环
 import { WORLD_HEIGHT, WORLD_WIDTH } from './config.js';
 import { stepOrbits } from './starfield.js';
+import { generateAsteroidBelt } from './hazards.js';
 import { predictRoute } from './flight.js';
 import { triggerPulseScan } from './scanner.js';
 import { getTerrainY } from './rover.js';
+import { evaluateMilestones } from './milestones.js';
 import {
   createExpeditionState,
+  cycleThrottleMode,
   performSurfaceSurvey,
   stepExpedition,
   toggleLandingOrOrbit,
@@ -145,6 +148,12 @@ window.addEventListener('keydown', (evt) => {
     return;
   }
 
+  if (evt.code === 'KeyC') {
+    frozenShot = false;
+    cycleThrottleMode(state);
+    return;
+  }
+
   if (evt.code === 'KeyL') {
     if (state.mode === 'play' || state.mode === 'surface' || state.codexOpen) {
       state.codexOpen = !state.codexOpen;
@@ -197,6 +206,10 @@ window.addEventListener('keyup', (evt) => {
 
 document.getElementById('btn-launch').addEventListener('click', launchExpedition);
 document.getElementById('btn-restart').addEventListener('click', restartExpedition);
+document.getElementById('btn-throttle').addEventListener('click', () => {
+  frozenShot = false;
+  cycleThrottleMode(state);
+});
 document.getElementById('btn-scan').addEventListener('click', () => {
   frozenShot = false;
   if (state.mode === 'play') triggerPulseScan(state);
@@ -228,8 +241,10 @@ document.querySelectorAll('[data-action]').forEach((btn) => {
 
 renderCharterCards(selectedCharterId, selectCharter);
 
-// 预先计算初始地形高度引用（确保模块依赖闭环）
+// 预先计算初始地形高度与跨模块引用（确保静态依赖闭环）
 void getTerrainY;
+void generateAsteroidBelt;
+void evaluateMilestones;
 
 let lastTs = performance.now();
 

@@ -48,6 +48,7 @@
       <div id="hud-mutations" class="mutation-strip" aria-label="Active Route Mutations"></div>
 
       <div class="hud-actions">
+        <button id="btn-throttle" class="hud-btn" type="button" title="Cycle Throttle Mode [C]">CRUISE [C]</button>
         <button id="btn-scan" class="hud-btn hud-btn-teal" type="button" title="Pulse Lidar Scan [Space]">SCAN [Space]</button>
         <button id="btn-codex" class="hud-btn" type="button" title="Discovery Log & Route Codex [L]">CODEX [L]</button>
         <button id="btn-mute" class="hud-btn hud-btn-icon" type="button" title="Mute Audio [M]">🔊</button>
@@ -68,6 +69,7 @@
       </div>
       <div class="controls-mini">
         <span><b>WASD</b> Thrust</span>
+        <span><b>C</b> Throttle</span>
         <span><b>Space</b> Scan</span>
         <span><b>Q</b> Overburn</span>
         <span><b>E</b> Rover</span>
@@ -137,8 +139,8 @@
             <div id="codex-mutations" class="codex-mutations"></div>
           </div>
           <div class="codex-panel">
-            <h3>FUEL STRATEGY &amp; RING REACH</h3>
-            <canvas id="codex-chart" width="460" height="168" aria-label="Fuel Efficiency and Ring Progress Chart"></canvas>
+            <h3>FUEL STRATEGY &amp; FRONTIER RADAR</h3>
+            <canvas id="codex-chart" width="460" height="168" aria-label="Fuel Efficiency and Frontier Radar Chart"></canvas>
             <div id="codex-rings" class="codex-rings"></div>
           </div>
         </div>

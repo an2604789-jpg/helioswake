@@ -12,6 +12,7 @@ export function renderRoverView(ctx, state) {
   drawPlanetarySky(ctx, state, site);
   drawHorizonSilhouettes(ctx, site);
   drawGeologicalStrata(ctx, rover, site, state.time);
+  drawVentsAndPlumes(ctx, rover, site);
   drawSeismicWavesAndNodes(ctx, rover, state.time);
   drawRoverVehicle(ctx, rover, state.time);
   drawRoverDust(ctx, rover);
@@ -68,18 +69,129 @@ function drawPlanetarySky(ctx, state, site) {
 
 function drawHorizonSilhouettes(ctx, site) {
   ctx.save();
-  ctx.fillStyle = 'rgba(11, 24, 41, 0.36)';
+  ctx.fillStyle = 'rgba(11, 24, 41, 0.38)';
   ctx.beginPath();
   ctx.moveTo(0, 540);
-  for (let x = 0; x <= WORLD_WIDTH; x += 64) {
+  for (let x = 0; x <= WORLD_WIDTH; x += 48) {
     const peak = site.kind === 'crystal' || site.kind === 'ice'
-      ? Math.abs(Math.sin(x * 0.015)) * 92
-      : Math.sin(x * 0.009 + 1.2) * 44 + 48;
+      ? Math.abs(Math.sin(x * 0.015)) * 96
+      : Math.sin(x * 0.009 + 1.2) * 44 + 50;
     ctx.lineTo(x, 455 - peak);
   }
   ctx.lineTo(WORLD_WIDTH, 540);
   ctx.closePath();
   ctx.fill();
+
+  // 按行星类别绘制高辨识度远景奇观地标轮廓
+  ctx.strokeStyle = 'rgba(253, 230, 138, 0.22)';
+  ctx.fillStyle = 'rgba(15, 29, 49, 0.56)';
+  ctx.lineWidth = 2;
+  if (site.kind === 'ice' || site.kind === 'crystal') {
+    // 远景双子晶塔与冰拱门
+    ctx.beginPath();
+    ctx.moveTo(640, 468);
+    ctx.lineTo(680, 292);
+    ctx.lineTo(724, 468);
+    ctx.moveTo(735, 468);
+    ctx.lineTo(772, 336);
+    ctx.lineTo(808, 468);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(430, 450, 92, Math.PI, 0);
+    ctx.strokeStyle = 'rgba(103, 232, 249, 0.28)';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+  } else if (site.kind === 'relic' || site.kind === 'zenith') {
+    ctx.beginPath();
+    ctx.arc(710, 390, 96, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillRect(704, 304, 12, 160);
+  } else if (site.kind === 'biome') {
+    ctx.beginPath();
+    ctx.arc(680, 450, 118, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+  } else if (site.kind === 'volcanic') {
+    ctx.beginPath();
+    ctx.moveTo(610, 468);
+    ctx.lineTo(676, 332);
+    ctx.lineTo(724, 332);
+    ctx.lineTo(790, 468);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawVentsAndPlumes(ctx, rover, site) {
+  const vents = rover.vents || [];
+  if (vents.length === 0) return;
+  ctx.save();
+  for (const vent of vents) {
+    const vy = getTerrainY(rover.terrain, vent.x);
+    // 喷口裂隙发光底座
+    ctx.fillStyle = vent.active ? '#f97316' : vent.warmup ? '#fbbf24' : '#334155';
+    ctx.beginPath();
+    ctx.moveTo(vent.x - 19, vy + 4);
+    ctx.lineTo(vent.x - 9, vy - 7);
+    ctx.lineTo(vent.x + 9, vy - 7);
+    ctx.lineTo(vent.x + 19, vy + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(247, 241, 227, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    if (vent.active) {
+      const col = site.kind === 'ice' ? 'rgba(103, 232, 249,' : 'rgba(251, 146, 60,';
+      const pGrad = ctx.createLinearGradient(vent.x, vy - 6, vent.x, vy - 140);
+      pGrad.addColorStop(0, `${col} 0.92)`);
+      pGrad.addColorStop(0.55, `${col} 0.45)`);
+      pGrad.addColorStop(1, `${col} 0)`);
+      ctx.fillStyle = pGrad;
+      ctx.beginPath();
+      ctx.moveTo(vent.x - 8, vy - 6);
+      ctx.lineTo(vent.x - 30, vy - 140);
+      ctx.lineTo(vent.x + 30, vy - 140);
+      ctx.lineTo(vent.x + 8, vy - 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // 核心亮柱与高对比标签
+      ctx.fillStyle = site.kind === 'ice' ? 'rgba(224, 242, 254, 0.85)' : 'rgba(254, 240, 138, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(vent.x - 3, vy - 6);
+      ctx.lineTo(vent.x - 10, vy - 98);
+      ctx.lineTo(vent.x + 10, vy - 98);
+      ctx.lineTo(vent.x + 3, vy - 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.font = '800 9.5px "Segoe UI", sans-serif';
+      const vw = 88;
+      ctx.fillStyle = 'rgba(11, 24, 41, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(vent.x - vw / 2, vy - 156, vw, 16, 4);
+      ctx.fill();
+      ctx.fillStyle = site.kind === 'ice' ? '#67e8f9' : '#fde68a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(site.kind === 'ice' ? 'CRYO GEYSER' : 'THERMAL VENT', vent.x, vy - 148);
+    } else if (vent.warmup) {
+      ctx.font = '800 9.5px "Segoe UI", sans-serif';
+      ctx.fillStyle = 'rgba(11, 24, 41, 0.82)';
+      ctx.beginPath();
+      ctx.roundRect(vent.x - 42, vy - 28, 84, 15, 4);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('VENT WARMUP', vent.x, vy - 20);
+    }
+  }
   ctx.restore();
 }
 
@@ -107,12 +219,43 @@ function drawGeologicalStrata(ctx, rover, site, time) {
     ctx.closePath();
     ctx.fill();
 
-    // 扫描基准网格弧线
+    // 扫描基准网格弧线与共振锁定提示
     ctx.strokeStyle = `rgba(153, 246, 228, ${beamAlpha})`;
     ctx.lineWidth = 2;
     const sweepR = 40 + ((1 - rover.beamTimer) * 140);
     ctx.beginPath();
     ctx.arc(rover.x, rover.y + 4, sweepR, 0.25, Math.PI - 0.25);
+    ctx.stroke();
+
+    // 天线顶部上方（rover.y - 78）独立深色胶囊显示共振光束状态，彻底避开雷达天线杆
+    const badgeW = 156;
+    const badgeX = rover.x - badgeW / 2;
+    const badgeY = rover.y - 84;
+    ctx.fillStyle = 'rgba(11, 24, 41, 0.90)';
+    ctx.beginPath();
+    ctx.roundRect(badgeX, badgeY, badgeW, 17, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#33d6c8';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.font = '800 9.5px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#5eead4';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('RESONANCE BEAM ACTIVE', rover.x, badgeY + 9);
+  }
+
+  // 中下层地质脉络斜纹质感
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1.2;
+  for (let x = 80; x < WORLD_WIDTH - 120; x += 170) {
+    const sy = getTerrainY(rover.terrain, x);
+    ctx.beginPath();
+    ctx.moveTo(x, sy + 56);
+    ctx.lineTo(x + 95, sy + 72);
+    ctx.moveTo(x + 25, sy + 118);
+    ctx.lineTo(x + 115, sy + 132);
     ctx.stroke();
   }
 

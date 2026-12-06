@@ -52,6 +52,16 @@ export function enterSurfaceSurvey(state, site) {
     pulse: 0,
   }));
 
+  const vents = site.isHome
+    ? []
+    : [380 + Math.round(rng() * 140), 760 + Math.round(rng() * 140)].map((vx, i) => ({
+        x: vx,
+        phase: i * 1.9 + rng() * 1.4,
+        period: 3.4,
+        active: false,
+        warmup: false,
+      }));
+
   state.rover = {
     siteId: site.id,
     x: 495,
@@ -60,8 +70,10 @@ export function enterSurfaceSurvey(state, site) {
     facing: 1,
     wheelPhase: 0,
     beamTimer: 0,
+    ventCooldown: 0,
     terrain,
     nodes,
+    vents,
     dust: [],
     seismicWaves: [],
     surfaceBonusData: 0,
@@ -122,6 +134,20 @@ export function stepRover(state, input, dt) {
   }
 
   if (rover.beamTimer > 0) rover.beamTimer = Math.max(0, rover.beamTimer - dt);
+  if (rover.ventCooldown > 0) rover.ventCooldown = Math.max(0, rover.ventCooldown - dt);
+
+  // 更新热/冰泉喷口周期与碰撞伤害判定
+  for (const vent of rover.vents || []) {
+    vent.phase = (vent.phase + dt) % vent.period;
+    vent.warmup = vent.phase >= 1.5 && vent.phase < 2.25;
+    vent.active = vent.phase >= 2.25;
+    if (vent.active && rover.ventCooldown <= 0 && Math.abs(rover.x - vent.x) < 28) {
+      state.hull = Math.max(5, state.hull - 3);
+      rover.ventCooldown = 1.1;
+      state.toast = { text: 'CRYO/THERMAL VENT PLUME! DRIVE CLEAR (-3% HULL)', timer: 1.8 };
+      state.pendingSfx.push('echo');
+    }
+  }
 
   for (const node of rover.nodes) {
     if (node.pulse > 0) node.pulse = Math.max(0, node.pulse - dt);
