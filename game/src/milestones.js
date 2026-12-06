@@ -5,21 +5,20 @@ export const MILESTONE_DEFS = [
   { id: 'slingshot_ace', label: 'SLINGSHOT ACE', hint: 'Save 12+ Fuel via Slingshots/Wind' },
   { id: 'mutation_seeker', label: 'RULE BREAKER', hint: 'Unlock 2+ Route Mutations' },
   { id: 'relay_architect', label: 'RELAY ARCHITECT', hint: 'Anchor 2+ Field Relay Spires' },
-  { id: 'frontier_pioneer', label: 'RING III PIONEER', hint: 'Survey Ring III or 5+ Worlds' },
+  { id: 'frontier_pioneer', label: 'RING III PIONEER', hint: 'Survey 1+ Ring III World' },
 ];
 
 /** 实时评估当前远征的 4 项里程碑及综合评级 */
 export function evaluateMilestones(state) {
   const mutCount = Object.keys(MUTATIONS).filter((k) => state.mutations[k]).length;
   const relays = state.sites.filter((s) => s.hasRelay && !s.isHome).length;
-  const surveyed = state.sites.filter((s) => s.surveyed).length;
   const ring3Surveyed = state.sites.filter((s) => s.ring === 3 && s.surveyed).length;
 
   const doneMap = {
     slingshot_ace: state.fuelStats.slingshotSaved >= 12,
     mutation_seeker: mutCount >= 2,
     relay_architect: relays >= 2,
-    frontier_pioneer: ring3Surveyed >= 1 || surveyed >= 5,
+    frontier_pioneer: ring3Surveyed >= 1,
   };
 
   const items = MILESTONE_DEFS.map((m) => ({

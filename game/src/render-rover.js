@@ -1,6 +1,6 @@
-// 行星地表探测车横截面视口：天体地平线、三层地质剖面、震波光锥与六轮探测车
-import { WORLD_HEIGHT, WORLD_WIDTH } from './config.js';
-import { getTerrainY } from './rover.js';
+// 行星地表探测车横截面视口：天体地平线、三层地质剖面、对齐框与激光钻芯束、震波光锥与六轮探测车
+import { VIEW_HEIGHT, VIEW_WIDTH } from './config.js';
+import { getAlignedNode, getTerrainY } from './rover.js';
 
 /** 渲染行星地表地质勘探全景 */
 export function renderRoverView(ctx, state) {
@@ -25,7 +25,7 @@ function drawPlanetarySky(ctx, state, site) {
   grad.addColorStop(0.58, site.palette[1]);
   grad.addColorStop(1, site.palette[0]);
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+  ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
 
   // 地表星空微光
   ctx.fillStyle = 'rgba(255, 251, 235, 0.72)';
@@ -72,13 +72,13 @@ function drawHorizonSilhouettes(ctx, site) {
   ctx.fillStyle = 'rgba(11, 24, 41, 0.38)';
   ctx.beginPath();
   ctx.moveTo(0, 540);
-  for (let x = 0; x <= WORLD_WIDTH; x += 48) {
+  for (let x = 0; x <= VIEW_WIDTH; x += 48) {
     const peak = site.kind === 'crystal' || site.kind === 'ice'
       ? Math.abs(Math.sin(x * 0.015)) * 96
       : Math.sin(x * 0.009 + 1.2) * 44 + 50;
     ctx.lineTo(x, 455 - peak);
   }
-  ctx.lineTo(WORLD_WIDTH, 540);
+  ctx.lineTo(VIEW_WIDTH, 540);
   ctx.closePath();
   ctx.fill();
 
@@ -126,6 +126,24 @@ function drawHorizonSilhouettes(ctx, site) {
   ctx.restore();
 }
 
+function drawBadge(ctx, cx, cy, text, fg, bg = 'rgba(11, 24, 41, 0.88)', border = 'rgba(212, 195, 163, 0.48)', minW = 0) {
+  ctx.save();
+  ctx.font = '800 9.5px "Segoe UI", sans-serif';
+  const w = Math.max(minW, ctx.measureText(text).width + 14);
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.roundRect(cx - w / 2, cy - 8.5, w, 17, 4);
+  ctx.fill();
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy);
+  ctx.restore();
+}
+
 function drawVentsAndPlumes(ctx, rover, site) {
   const vents = rover.vents || [];
   if (vents.length === 0) return;
@@ -170,26 +188,9 @@ function drawVentsAndPlumes(ctx, rover, site) {
       ctx.closePath();
       ctx.fill();
 
-      ctx.font = '800 9.5px "Segoe UI", sans-serif';
-      const vw = 88;
-      ctx.fillStyle = 'rgba(11, 24, 41, 0.88)';
-      ctx.beginPath();
-      ctx.roundRect(vent.x - vw / 2, vy - 156, vw, 16, 4);
-      ctx.fill();
-      ctx.fillStyle = site.kind === 'ice' ? '#67e8f9' : '#fde68a';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(site.kind === 'ice' ? 'CRYO GEYSER' : 'THERMAL VENT', vent.x, vy - 148);
+      drawBadge(ctx, vent.x, vy - 148, site.kind === 'ice' ? 'CRYO GEYSER' : 'THERMAL VENT', site.kind === 'ice' ? '#67e8f9' : '#fde68a', 'rgba(11, 24, 41, 0.88)', 'rgba(212, 195, 163, 0.45)', 88);
     } else if (vent.warmup) {
-      ctx.font = '800 9.5px "Segoe UI", sans-serif';
-      ctx.fillStyle = 'rgba(11, 24, 41, 0.82)';
-      ctx.beginPath();
-      ctx.roundRect(vent.x - 42, vy - 28, 84, 15, 4);
-      ctx.fill();
-      ctx.fillStyle = '#fde68a';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('VENT WARMUP', vent.x, vy - 20);
+      drawBadge(ctx, vent.x, vy - 20, 'VENT WARMUP', '#fde68a', 'rgba(11, 24, 41, 0.82)', 'rgba(212, 195, 163, 0.35)', 84);
     }
   }
   ctx.restore();
@@ -227,29 +228,52 @@ function drawGeologicalStrata(ctx, rover, site, time) {
     ctx.arc(rover.x, rover.y + 4, sweepR, 0.25, Math.PI - 0.25);
     ctx.stroke();
 
-    // 天线顶部上方（rover.y - 78）独立深色胶囊显示共振光束状态，彻底避开雷达天线杆
-    const badgeW = 156;
-    const badgeX = rover.x - badgeW / 2;
-    const badgeY = rover.y - 84;
-    ctx.fillStyle = 'rgba(11, 24, 41, 0.90)';
-    ctx.beginPath();
-    ctx.roundRect(badgeX, badgeY, badgeW, 17, 5);
-    ctx.fill();
-    ctx.strokeStyle = '#33d6c8';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    drawBadge(ctx, rover.x, rover.y - 75, 'RESONANCE BEAM ACTIVE', '#5eead4', 'rgba(11, 24, 41, 0.90)', '#33d6c8', 156);
+  }
 
-    ctx.font = '800 9.5px "Segoe UI", sans-serif';
-    ctx.fillStyle = '#5eead4';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('RESONANCE BEAM ACTIVE', rover.x, badgeY + 9);
+  const aligned = getAlignedNode(rover);
+  if (aligned) {
+    const ay = getTerrainY(rover.terrain, aligned.x) + aligned.depth;
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(rover.x, rover.y - 6);
+    ctx.lineTo(aligned.x, ay - 16);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(aligned.x - 19, ay - 19, 38, 38);
+  }
+
+  if (rover.drillTimer > 0) {
+    const tx = rover.drillTargetX || rover.x;
+    const ty = getTerrainY(rover.terrain, tx) + 125;
+    const pulse = 0.72 + 0.28 * Math.sin(time * 28);
+    for (const [col, w] of [[`rgba(51, 214, 200, ${0.42 * pulse})`, 14], [`rgba(251, 191, 36, ${0.9 * pulse})`, 5], ['#ffffff', 2]]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(rover.x, rover.y - 6);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+    }
+    const burst = ctx.createRadialGradient(tx, ty - 14, 2, tx, ty - 14, 34);
+    burst.addColorStop(0, '#fffbeb');
+    burst.addColorStop(0.45, 'rgba(251, 191, 36, 0.8)');
+    burst.addColorStop(1, 'rgba(51, 214, 200, 0)');
+    ctx.fillStyle = burst;
+    ctx.beginPath();
+    ctx.arc(tx, ty - 14, 34, 0, Math.PI * 2);
+    ctx.fill();
+    drawBadge(ctx, rover.x, rover.beamTimer > 0 ? rover.y - 97 : rover.y - 75, 'LASER CORE DRILL · +30%', '#fef08a', 'rgba(124, 45, 18, 0.94)', '#fde047', 152);
   }
 
   // 中下层地质脉络斜纹质感
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
   ctx.lineWidth = 1.2;
-  for (let x = 80; x < WORLD_WIDTH - 120; x += 170) {
+  for (let x = 80; x < VIEW_WIDTH - 120; x += 170) {
     const sy = getTerrainY(rover.terrain, x);
     ctx.beginPath();
     ctx.moveTo(x, sy + 56);
@@ -268,7 +292,7 @@ function drawGeologicalStrata(ctx, rover, site, time) {
   ctx.font = '800 10px "Segoe UI", sans-serif';
   for (const dl of depthLabels) {
     const tw = ctx.measureText(dl.text).width + 14;
-    const rx = WORLD_WIDTH - 20 - tw;
+    const rx = VIEW_WIDTH - 20 - tw;
     ctx.fillStyle = 'rgba(11, 24, 41, 0.88)';
     ctx.beginPath();
     ctx.roundRect(rx, dl.y - 10, tw, 18, 4);
@@ -280,7 +304,7 @@ function drawGeologicalStrata(ctx, rover, site, time) {
     ctx.fillStyle = dl.fg;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(dl.text, WORLD_WIDTH - 27, dl.y - 1);
+    ctx.fillText(dl.text, VIEW_WIDTH - 27, dl.y - 1);
   }
   ctx.restore();
 }
@@ -291,8 +315,8 @@ function drawStratumLayer(ctx, terrain, yOffset, fillColor, topStroke) {
   for (let i = 1; i < terrain.length; i += 1) {
     ctx.lineTo(terrain[i].x, terrain[i].y + yOffset);
   }
-  ctx.lineTo(WORLD_WIDTH, WORLD_HEIGHT);
-  ctx.lineTo(0, WORLD_HEIGHT);
+  ctx.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
+  ctx.lineTo(0, VIEW_HEIGHT);
   ctx.closePath();
   ctx.fillStyle = fillColor;
   ctx.fill();
@@ -349,19 +373,15 @@ function drawSeismicWavesAndNodes(ctx, rover, time) {
       ? `${node.label.toUpperCase()}${node.extracted ? ' ✓' : node.isMutationNode ? ' ★' : ''}`
       : `UNSCANNED STRATUM [SPACE]`;
 
-    ctx.font = '800 11px "Segoe UI", sans-serif';
-    const w = ctx.measureText(tag).width + 14;
-    ctx.fillStyle = node.isMutationNode && node.scanned ? '#7c2d12' : 'rgba(11, 24, 41, 0.88)';
-    ctx.beginPath();
-    ctx.roundRect(node.x - w / 2, ny + 18, w, 19, 5);
-    ctx.fill();
-    ctx.strokeStyle = node.isMutationNode ? '#fbbf24' : 'rgba(212, 195, 163, 0.5)';
-    ctx.stroke();
-
-    ctx.fillStyle = node.isMutationNode ? '#fde68a' : '#f7f1e3';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(tag, node.x, ny + 28);
+    drawBadge(
+      ctx,
+      node.x,
+      ny + 27,
+      tag,
+      node.isMutationNode ? '#fde68a' : '#f7f1e3',
+      node.isMutationNode && node.scanned ? '#7c2d12' : 'rgba(11, 24, 41, 0.88)',
+      node.isMutationNode ? '#fbbf24' : 'rgba(212, 195, 163, 0.5)',
+    );
   }
   ctx.restore();
 }

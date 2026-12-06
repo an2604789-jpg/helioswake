@@ -1,6 +1,7 @@
-// WebAudio 程序化太空探险音效合成器（无外部音频文件依赖）
+// WebAudio 程序化太空探险音效合成器与巡航风帆持续环境音（无外部音频文件依赖）
 
 let audioCtx = null;
+let droneNodes = null;
 
 function ensureContext() {
   if (typeof window === 'undefined') return null;
@@ -28,9 +29,7 @@ function playTone(freq, duration, type = 'sine', gainPeak = 0.08, delay = 0, fre
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, now);
-  if (freqEnd) {
-    osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
-  }
+  if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
 
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.linearRampToValueAtTime(gainPeak, now + 0.02);
@@ -56,6 +55,10 @@ export function playSfx(kind, muted = false) {
       playTone(210, 0.16, 'triangle', 0.08, 0, 320);
       playTone(320, 0.18, 'sine', 0.06, 0.08, 420);
       break;
+    case 'drill':
+      playTone(150, 0.35, 'sawtooth', 0.06, 0, 95);
+      playTone(620, 0.28, 'triangle', 0.05, 0.05, 920);
+      break;
     case 'discovery':
       playTone(523.25, 0.18, 'sine', 0.07, 0);
       playTone(659.25, 0.22, 'sine', 0.07, 0.09);
@@ -78,4 +81,37 @@ export function playSfx(kind, muted = false) {
     default:
       break;
   }
+}
+
+/** 实时驱动太阳帆顺流与引擎推进的连续低噪 WebAudio 音景 */
+export function updateFlightAudio(state) {
+  const ctx = audioCtx;
+  if (!ctx || ctx.state !== 'running') return;
+
+  if (!droneNodes) {
+    try {
+      const osc = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = 68;
+      filter.type = 'lowpass';
+      filter.frequency.value = 210;
+      gain.gain.value = 0.0001;
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      droneNodes = { osc, filter, gain };
+    } catch {
+      return;
+    }
+  }
+
+  const active = state.mode === 'play' && !state.muted && !state.codexOpen && (state.ship.thrusting || state.ship.inSlingshot);
+  const targetGain = !active ? 0.0001 : state.throttleMode === 'overburn' ? 0.028 : state.ship.inSlingshot ? 0.022 : 0.015;
+  const targetFreq = state.ship.inSlingshot ? 96 : state.throttleMode === 'overburn' ? 112 : 72;
+  const now = ctx.currentTime;
+  droneNodes.gain.gain.setTargetAtTime(targetGain, now, 0.08);
+  droneNodes.osc.frequency.setTargetAtTime(targetFreq, now, 0.1);
 }

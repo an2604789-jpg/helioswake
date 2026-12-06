@@ -1,5 +1,5 @@
-// 确定性星系生成、轨道运转与太阳风流场计算
-import { RING_SPECS, SITE_TEMPLATES, STAR_CENTER } from './config.js';
+// 确定性大世界星系生成（2400×1800）、隐藏奇点初始化与太阳风/弹弓流场采样
+import { ANOMALY_TEMPLATES, RING_SPECS, SITE_TEMPLATES, STAR_CENTER, WORLD_HEIGHT, WORLD_WIDTH } from './config.js';
 
 /** Mulberry32 确定性伪随机数生成器 */
 export function createRng(seed = 17) {
@@ -12,30 +12,30 @@ export function createRng(seed = 17) {
   };
 }
 
-/** 生成三环天体遗址、太阳风流线带与离子风暴区 */
+/** 生成三环天体遗址、未探索三角奇点、太阳风流线带与离子风暴区 */
 export function generateStarSystem(seed = 17) {
   const rng = createRng(seed);
+  const depths = [0.25, 0.6, 1.0];
   const stars = [];
-  for (let i = 0; i < 160; i += 1) {
+  for (let i = 0; i < 280; i += 1) {
     stars.push({
-      x: rng() * 1280,
-      y: rng() * 800,
-      r: 0.5 + rng() * 1.4,
-      alpha: 0.25 + rng() * 0.65,
-      warm: rng() > 0.68,
+      x: rng() * WORLD_WIDTH,
+      y: rng() * WORLD_HEIGHT,
+      r: 0.7 + rng() * 1.9,
+      alpha: 0.24 + rng() * 0.68,
+      warm: rng() > 0.62,
+      depth: depths[i % depths.length],
     });
   }
 
   const sites = SITE_TEMPLATES.map((tpl) => {
     const ringSpec = RING_SPECS.find((r) => r.id === tpl.ring);
-    const orbitR = ringSpec.radius + (tpl.isHome ? -12 : (rng() - 0.5) * 18);
-    const x = STAR_CENTER.x + Math.cos(tpl.angle) * orbitR;
-    const y = STAR_CENTER.y + Math.sin(tpl.angle) * orbitR * 0.84;
+    const orbitR = ringSpec.radius + (tpl.isHome ? -18 : (rng() - 0.5) * 28);
     return {
       ...tpl,
       orbitR,
-      x,
-      y,
+      x: STAR_CENTER.x + Math.cos(tpl.angle) * orbitR,
+      y: STAR_CENTER.y + Math.sin(tpl.angle) * orbitR * 0.84,
       scanned: tpl.ring === 1,
       discovered: Boolean(tpl.isHome),
       surveyed: false,
@@ -47,33 +47,55 @@ export function generateStarSystem(seed = 17) {
     };
   });
 
-  // 太阳风顺流航道（金色切线流带）
+  const anomalies = ANOMALY_TEMPLATES.map((tpl) => ({
+    ...tpl,
+    x: STAR_CENTER.x + Math.cos(tpl.angle) * tpl.orbitR,
+    y: STAR_CENTER.y + Math.sin(tpl.angle) * tpl.orbitR * 0.84,
+    revealed: false,
+    triangulated: false,
+    scanned: false,
+    discovered: false,
+    surveyed: false,
+    hasRelay: false,
+    signalStrength: 0,
+    coreDrilled: false,
+    surfaceSwept: false,
+    echoFlash: 0,
+  }));
+
+  // 太阳风顺流航道（金色切线流带，适配 2400×1800 半径）
   const slipstreams = [
-    { ring: 1.55, radius: 184, startAng: -0.95, span: 1.45, dir: 1 },
-    { ring: 2.15, radius: 252, startAng: 1.75, span: 1.55, dir: 1 },
-    { ring: 2.75, radius: 312, startAng: -0.45, span: 1.25, dir: -1 },
+    { ring: 1.55, radius: 425, startAng: -0.95, span: 1.55, dir: 1 },
+    { ring: 2.15, radius: 590, startAng: 1.65, span: 1.60, dir: 1 },
+    { ring: 2.75, radius: 740, startAng: -0.50, span: 1.35, dir: -1 },
   ];
 
-  // 离子风暴 pocket（逆流惩罚区；发现 Ion Sail 后变成免费超级加速）
+  // 离子风暴区（发现 Ion Sail 后转化为零油耗 +80% 超频区）
   const squalls = [
-    { angle: 1.25, orbitR: 228, radius: 48, orbitSpeed: 0.011 },
-    { angle: 3.92, orbitR: 288, radius: 54, orbitSpeed: -0.008 },
+    { angle: 1.25, orbitR: 520, radius: 105, orbitSpeed: 0.008 },
+    { angle: 3.92, orbitR: 680, radius: 112, orbitSpeed: -0.006 },
   ].map((sq) => ({
     ...sq,
     x: STAR_CENTER.x + Math.cos(sq.angle) * sq.orbitR,
     y: STAR_CENTER.y + Math.sin(sq.angle) * sq.orbitR * 0.84,
   }));
 
-  return { stars, sites, slipstreams, squalls };
+  return { stars, sites, anomalies, slipstreams, squalls };
 }
 
-/** 推进星体公转与风暴位移 */
+/** 推进星体、奇点与风暴公转 */
 export function stepOrbits(state, dt) {
   for (const site of state.sites) {
     site.angle += site.orbitSpeed * dt;
     site.x = STAR_CENTER.x + Math.cos(site.angle) * site.orbitR;
     site.y = STAR_CENTER.y + Math.sin(site.angle) * site.orbitR * 0.84;
     if (site.echoFlash > 0) site.echoFlash = Math.max(0, site.echoFlash - dt);
+  }
+  for (const anom of state.anomalies || []) {
+    if (anom.revealed) continue;
+    anom.angle += anom.orbitSpeed * dt;
+    anom.x = STAR_CENTER.x + Math.cos(anom.angle) * anom.orbitR;
+    anom.y = STAR_CENTER.y + Math.sin(anom.angle) * anom.orbitR * 0.84;
   }
   for (const sq of state.squalls) {
     sq.angle += sq.orbitSpeed * dt;
@@ -83,7 +105,7 @@ export function stepOrbits(state, dt) {
   state.windPhase = (state.windPhase + dt * 0.7) % (Math.PI * 2);
 }
 
-/** 采样飞船当前坐标处的太阳风、引力弹弓与风暴状态 */
+/** 采样飞船当前位置处的太阳风、引力弹弓与日冕场 */
 export function sampleFlowField(state, x, y) {
   const dx = x - STAR_CENTER.x;
   const dy = (y - STAR_CENTER.y) / 0.84;
@@ -95,14 +117,12 @@ export function sampleFlowField(state, x, y) {
   let windVy = 0;
 
   for (const stream of state.slipstreams) {
-    if (Math.abs(dist - stream.radius) < 26) {
+    if (Math.abs(dist - stream.radius) < 54) {
       const diff = Math.atan2(Math.sin(ang - stream.startAng), Math.cos(ang - stream.startAng));
       if (diff >= 0 && diff <= stream.span) {
         inSlipstream = true;
-        const tx = -Math.sin(ang) * stream.dir;
-        const ty = Math.cos(ang) * 0.84 * stream.dir;
-        windVx += tx * 58;
-        windVy += ty * 58;
+        windVx += -Math.sin(ang) * stream.dir * 86;
+        windVy += Math.cos(ang) * 0.84 * stream.dir * 86;
       }
     }
   }
@@ -111,8 +131,8 @@ export function sampleFlowField(state, x, y) {
   for (const site of state.sites) {
     if (!site.slingshot && site.ring < 2) continue;
     const sd = Math.hypot(x - site.x, y - site.y);
-    const laneR = site.radius + 36;
-    if (sd > site.radius + 4 && sd < laneR + 18) {
+    const laneR = site.radius + 98;
+    if (sd > site.radius + 8 && sd < laneR + 28) {
       slingshotSite = site;
       break;
     }
@@ -126,14 +146,14 @@ export function sampleFlowField(state, x, y) {
     }
   }
 
-  const inCorona = Math.hypot(x - STAR_CENTER.x, y - STAR_CENTER.y) <= 98;
+  const inCorona = Math.hypot(x - STAR_CENTER.x, y - STAR_CENTER.y) <= 245;
   return { inSlipstream, slingshotSite, inSquall, inCorona, windVx, windVy };
 }
 
-/** 计算当前所处星环编号 */
+/** 计算坐标所处星环编号 */
 export function getRingAtPoint(x, y) {
   const dist = Math.hypot(x - STAR_CENTER.x, (y - STAR_CENTER.y) / 0.84);
-  if (dist < 185) return 1;
-  if (dist < 285) return 2;
+  if (dist < 425) return 1;
+  if (dist < 675) return 2;
   return 3;
 }

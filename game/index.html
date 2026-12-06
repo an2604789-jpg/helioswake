@@ -1,170 +1,94 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HELIOSWAKE — Celestial Frontier Survey</title>
-  <link rel="stylesheet" href="./style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HELIOSWAKE — Celestial Frontier Survey</title>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <div id="app-shell">
-    <canvas id="game-canvas" width="1280" height="800" aria-label="Helioswake Celestial Space Exploration Viewport"></canvas>
-
-    <!-- 顶部高对比暖象牙白遥测栏 -->
-    <header id="top-telemetry" class="telemetry-strip" aria-label="Expedition Telemetry">
-      <div class="brand-chip">
-        <span class="brand-mark">☀</span>
-        <div>
-          <div class="brand-title">HELIOSWAKE</div>
-          <div id="hud-zone" class="brand-sub">RING I · INNER ORBIT</div>
-        </div>
+<div id="app-shell">
+  <canvas id="game-canvas" width="1280" height="800" aria-label="Helioswake Space Exploration Viewport"></canvas>
+  <header id="top-telemetry" class="telemetry-strip" aria-label="Expedition Telemetry">
+    <div class="brand-chip">
+      <span class="brand-mark">☀</span>
+      <div><div class="brand-title">HELIOSWAKE</div><div id="hud-zone" class="brand-sub">RING I · INNER ORBIT</div></div>
+    </div>
+    <div class="kpi-group">
+      <div class="kpi-pill kpi-fuel"><span class="kpi-label">FUEL</span><span id="hud-fuel" class="kpi-value">110/110</span><div class="kpi-bar"><div id="hud-fuel-fill" class="kpi-bar-fill"></div></div></div>
+      <div class="kpi-pill kpi-day"><span class="kpi-label">ECLIPSE</span><span id="hud-day" class="kpi-value">DAY 1/30</span><div class="kpi-bar"><div id="hud-day-fill" class="kpi-bar-fill kpi-bar-amber"></div></div></div>
+      <div class="kpi-pill kpi-hull"><span class="kpi-label">HULL</span><span id="hud-hull" class="kpi-value">100%</span></div>
+      <div class="kpi-pill kpi-data"><span class="kpi-label">DATA</span><span id="hud-data" class="kpi-value">0</span></div>
+      <div class="kpi-pill kpi-found"><span class="kpi-label">SURVEYED</span><span id="hud-found" class="kpi-value">0/12</span></div>
+    </div>
+    <div id="hud-mutations" class="mutation-strip" aria-label="Active Route Mutations"></div>
+    <div class="hud-actions">
+      <button id="btn-throttle" class="hud-btn" type="button" title="Cycle Throttle Mode [C]">CRUISE [C]</button>
+      <button id="btn-map" class="hud-btn" type="button" title="Toggle Follow Cam / Sector Atlas [V]">MAP [V]</button>
+      <button id="btn-scan" class="hud-btn hud-btn-teal" type="button" title="Pulse Lidar Scan [Space]">SCAN [Space]</button>
+      <button id="btn-codex" class="hud-btn" type="button" title="Discovery Log &amp; Route Codex [L]">CODEX [L]</button>
+      <button id="btn-mute" class="hud-btn hud-btn-icon" type="button" title="Mute Audio [M]">🔊</button>
+    </div>
+  </header>
+  <aside id="field-log" class="field-log" aria-label="Discovery Log">
+    <div class="panel-header"><span>FIELD LOG</span><span id="log-count" class="badge-tag">0 DISCOVERIES</span></div>
+    <div id="log-entries" class="log-entries"></div>
+    <div id="dock-card" class="dock-card hidden">
+      <div id="dock-title" class="dock-title">ORBIT LOCK: KHORA-IV</div>
+      <div id="dock-sub" class="dock-sub">Ring II · 2.2× Yield · Press [E] to Deploy Rover</div>
+      <button id="btn-land" class="hud-btn hud-btn-amber dock-btn" type="button">DEPLOY ROVER [E]</button>
+    </div>
+    <div class="controls-mini">
+      <span><b>WASD</b> Thrust</span><span><b>C</b> Throttle</span><span><b>V</b> Atlas</span><span><b>Space</b> Scan</span><span><b>E</b> Rover</span><span><b>Click</b> Steer</span>
+    </div>
+  </aside>
+  <section id="surface-overlay" class="surface-overlay hidden" aria-label="Planetary Surface Survey">
+    <div id="surface-banner" class="surface-banner">
+      <div><div id="surface-site-name" class="surface-title">KHORA-IV</div><div id="surface-site-meta" class="surface-sub">RING II</div></div>
+      <button id="btn-orbit" class="hud-btn hud-btn-dark" type="button">RETURN TO ORBIT [E]</button>
+    </div>
+    <div id="surface-actions" class="surface-cards">
+      <button id="act-sweep" class="survey-card" data-action="surface_sweep" type="button"><div class="survey-key">[1] SURFACE SWEEP</div><div class="survey-cost">-4 FUEL · 0.5 DAY</div><div class="survey-desc">Low-risk mineral &amp; telemetry capture across exposed ridge strata.</div></button>
+      <button id="act-drill" class="survey-card survey-card-hot" data-action="deep_core_drill" type="button"><div class="survey-key">[2] DEEP CORE DRILL</div><div class="survey-cost">-12 FUEL · 1.2 DAYS</div><div id="drill-reward-hint" class="survey-desc">High yield + unlocks Route Mutation! (-10% Hull heat risk)</div></button>
+      <button id="act-relay" class="survey-card survey-card-teal" data-action="deploy_relay" type="button"><div class="survey-key">[3] DEPLOY RELAY SPIRE</div><div class="survey-cost">-8 FUEL · 0.8 DAYS</div><div class="survey-desc">Converts world into permanent Refuel &amp; Safe-Return Anchor (+35 Fuel).</div></button>
+    </div>
+  </section>
+  <section id="title-overlay" class="title-overlay hidden" aria-label="Charter Selection">
+    <div class="title-emblem">
+      <div class="title-kicker">SOLAR ECLIPSE IN 30 DAYS · SURVEY THE THREE RINGS</div>
+      <h1>HELIOSWAKE</h1>
+      <p>Ride solar-wind slipstreams &amp; gravity slingshots. Every planetary discovery mutates your ship's navigation rules.</p>
+    </div>
+    <div class="charter-dock">
+      <div id="charter-cards" class="charter-cards"></div>
+      <button id="btn-launch" class="launch-btn" type="button">LAUNCH EXPEDITION [ENTER]</button>
+    </div>
+  </section>
+  <section id="codex-modal" class="codex-modal hidden" aria-label="Expedition Codex and Route Ledger">
+    <div class="codex-sheet">
+      <div class="codex-head">
+        <div><div class="codex-kicker">AURELIA-7 SURVEY ARCHIVE · DISCOVERY CAUSALITY LEDGER</div><h2>EXPEDITION CODEX &amp; ROUTE EFFICIENCY</h2></div>
+        <button id="btn-close-codex" class="hud-btn hud-btn-dark" type="button">CLOSE [L / ESC]</button>
       </div>
-
-      <div class="kpi-group">
-        <div class="kpi-pill kpi-fuel">
-          <span class="kpi-label">FUEL</span>
-          <span id="hud-fuel" class="kpi-value">110/110</span>
-          <div class="kpi-bar"><div id="hud-fuel-fill" class="kpi-bar-fill"></div></div>
-        </div>
-        <div class="kpi-pill kpi-day">
-          <span class="kpi-label">ECLIPSE</span>
-          <span id="hud-day" class="kpi-value">DAY 1/30</span>
-          <div class="kpi-bar"><div id="hud-day-fill" class="kpi-bar-fill kpi-bar-amber"></div></div>
-        </div>
-        <div class="kpi-pill kpi-hull">
-          <span class="kpi-label">HULL</span>
-          <span id="hud-hull" class="kpi-value">100%</span>
-        </div>
-        <div class="kpi-pill kpi-data">
-          <span class="kpi-label">DATA</span>
-          <span id="hud-data" class="kpi-value">0</span>
-        </div>
-        <div class="kpi-pill kpi-found">
-          <span class="kpi-label">SURVEYED</span>
-          <span id="hud-found" class="kpi-value">0/12</span>
-        </div>
+      <div id="codex-kpis" class="codex-kpis"></div>
+      <div class="codex-grid">
+        <div class="codex-panel"><h3>DISCOVERY → ROUTE MUTATIONS</h3><div id="codex-mutations" class="codex-mutations"></div></div>
+        <div class="codex-panel"><h3>FUEL STRATEGY &amp; FRONTIER RADAR</h3><canvas id="codex-chart" width="500" height="152" aria-label="Fuel Efficiency and Frontier Radar Chart"></canvas><div id="codex-rings" class="codex-rings"></div></div>
       </div>
-
-      <div id="hud-mutations" class="mutation-strip" aria-label="Active Route Mutations"></div>
-
-      <div class="hud-actions">
-        <button id="btn-throttle" class="hud-btn" type="button" title="Cycle Throttle Mode [C]">CRUISE [C]</button>
-        <button id="btn-scan" class="hud-btn hud-btn-teal" type="button" title="Pulse Lidar Scan [Space]">SCAN [Space]</button>
-        <button id="btn-codex" class="hud-btn" type="button" title="Discovery Log & Route Codex [L]">CODEX [L]</button>
-        <button id="btn-mute" class="hud-btn hud-btn-icon" type="button" title="Mute Audio [M]">🔊</button>
-      </div>
-    </header>
-
-    <!-- 右侧紧凑实景发现日志与着陆提示 -->
-    <aside id="field-log" class="field-log" aria-label="Discovery Log">
-      <div class="panel-header">
-        <span>FIELD LOG</span>
-        <span id="log-count" class="badge-tag">0 DISCOVERIES</span>
-      </div>
-      <div id="log-entries" class="log-entries"></div>
-      <div id="dock-card" class="dock-card hidden">
-        <div id="dock-title" class="dock-title">ORBIT LOCK: KHORA-IV</div>
-        <div id="dock-sub" class="dock-sub">Ring II · 2.2× Yield · Press [E] to Deploy Rover</div>
-        <button id="btn-land" class="hud-btn hud-btn-amber dock-btn" type="button">DEPLOY ROVER [E]</button>
-      </div>
-      <div class="controls-mini">
-        <span><b>WASD</b> Thrust</span>
-        <span><b>C</b> Throttle</span>
-        <span><b>Space</b> Scan</span>
-        <span><b>Q</b> Overburn</span>
-        <span><b>E</b> Rover</span>
-        <span><b>Click</b> Steer</span>
-      </div>
-    </aside>
-
-    <!-- 行星地表探测车决策浮层（仅地表模式显示底部决策栏，不遮挡探测车与地层） -->
-    <section id="surface-overlay" class="surface-overlay hidden" aria-label="Planetary Surface Survey">
-      <div id="surface-banner" class="surface-banner">
-        <div>
-          <div id="surface-site-name" class="surface-title">KHORA-IV · ICE ARCHIPELAGO</div>
-          <div id="surface-site-meta" class="surface-sub">RING II (2.2× DATA) · SUBSURFACE ANOMALY DETECTED · USE [A/D] DRIVE · [SPACE] SEISMIC BEAM</div>
-        </div>
-        <button id="btn-orbit" class="hud-btn hud-btn-dark" type="button">RETURN TO ORBIT [E]</button>
-      </div>
-
-      <div id="surface-actions" class="surface-cards">
-        <button id="act-sweep" class="survey-card" data-action="surface_sweep" type="button">
-          <div class="survey-key">[1] SURFACE SWEEP</div>
-          <div class="survey-cost">-4 FUEL · 0.5 DAY</div>
-          <div class="survey-desc">Low-risk mineral &amp; telemetry capture across exposed ridge strata.</div>
-        </button>
-        <button id="act-drill" class="survey-card survey-card-hot" data-action="deep_core_drill" type="button">
-          <div class="survey-key">[2] DEEP CORE DRILL</div>
-          <div class="survey-cost">-12 FUEL · 1.2 DAYS</div>
-          <div id="drill-reward-hint" class="survey-desc">High yield + unlocks Route Mutation! (-10% Hull heat risk)</div>
-        </button>
-        <button id="act-relay" class="survey-card survey-card-teal" data-action="deploy_relay" type="button">
-          <div class="survey-key">[3] DEPLOY RELAY SPIRE</div>
-          <div class="survey-cost">-8 FUEL · 0.8 DAYS</div>
-          <div class="survey-desc">Converts world into permanent Refuel &amp; Safe-Return Anchor (+35 Fuel).</div>
-        </button>
-      </div>
-    </section>
-
-    <!-- 无中心遮挡开屏标题与底栏船型选择 -->
-    <section id="title-overlay" class="title-overlay hidden" aria-label="Charter Selection">
-      <div class="title-emblem">
-        <div class="title-kicker">SOLAR ECLIPSE IN 30 DAYS · SURVEY THE THREE RINGS</div>
-        <h1>HELIOSWAKE</h1>
-        <p>Ride solar-wind slipstreams &amp; gravity slingshots. Every planetary discovery mutates your ship's navigation rules.</p>
-      </div>
-
-      <div class="charter-dock">
-        <div id="charter-cards" class="charter-cards"></div>
-        <button id="btn-launch" class="launch-btn" type="button">LAUNCH EXPEDITION [ENTER]</button>
-      </div>
-    </section>
-
-    <!-- 发现图鉴与航线因果总览面板（Codex） -->
-    <section id="codex-modal" class="codex-modal hidden" aria-label="Expedition Codex and Route Ledger">
-      <div class="codex-sheet">
-        <div class="codex-head">
-          <div>
-            <div class="codex-kicker">AURELIA-7 SURVEY ARCHIVE · DISCOVERY CAUSALITY LEDGER</div>
-            <h2>EXPEDITION CODEX &amp; ROUTE EFFICIENCY</h2>
-          </div>
-          <button id="btn-close-codex" class="hud-btn hud-btn-dark" type="button">CLOSE [L / ESC]</button>
-        </div>
-
-        <div id="codex-kpis" class="codex-kpis"></div>
-
-        <div class="codex-grid">
-          <div class="codex-panel">
-            <h3>DISCOVERY → ROUTE MUTATIONS</h3>
-            <div id="codex-mutations" class="codex-mutations"></div>
-          </div>
-          <div class="codex-panel">
-            <h3>FUEL STRATEGY &amp; FRONTIER RADAR</h3>
-            <canvas id="codex-chart" width="460" height="168" aria-label="Fuel Efficiency and Frontier Radar Chart"></canvas>
-            <div id="codex-rings" class="codex-rings"></div>
-          </div>
-        </div>
-
-        <div class="codex-panel codex-log-full">
-          <h3>VERIFIED SURVEY LOG</h3>
-          <div id="codex-log-table" class="codex-log-table"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 结算弹窗 -->
-    <section id="endgame-modal" class="endgame-modal hidden" aria-label="Expedition Summary">
-      <div class="endgame-card">
-        <div id="end-badge" class="end-badge">EXPEDITION COMPLETE</div>
-        <h2 id="end-title">SOLAR DATA ARCHIVED</h2>
-        <p id="end-reason" class="end-reason"></p>
-        <div id="end-kpis" class="end-kpis"></div>
-        <button id="btn-restart" class="launch-btn" type="button">NEW EXPEDITION [R]</button>
-      </div>
-    </section>
-
-    <div id="toast-banner" class="toast-banner hidden"></div>
-  </div>
-  <script type="module" src="./src/main.js"></script>
+      <div class="codex-panel codex-log-full"><h3>VERIFIED SURVEY LOG</h3><div id="codex-log-table" class="codex-log-table"></div></div>
+    </div>
+  </section>
+  <section id="endgame-modal" class="endgame-modal hidden" aria-label="Expedition Summary">
+    <div class="endgame-card">
+      <div id="end-badge" class="end-badge">EXPEDITION COMPLETE</div>
+      <h2 id="end-title">SOLAR DATA ARCHIVED</h2>
+      <p id="end-reason" class="end-reason"></p>
+      <div id="end-kpis" class="end-kpis"></div>
+      <button id="btn-restart" class="launch-btn" type="button">NEW EXPEDITION [R]</button>
+    </div>
+  </section>
+  <div id="toast-banner" class="toast-banner hidden"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
