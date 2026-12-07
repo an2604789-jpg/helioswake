@@ -1,5 +1,4 @@
-// HELIOSWAKE v4 核心领域配置：三型探索舰船规格、星系三环产出梯度、6项航线变异、先驱三角奇点与天体遗址定义
-
+// HELIOSWAKE 核心配置：三型探索舰规格、星系三环梯度、6项航线变异与天体遗址表
 export const CHARTERS = [
   { id: 'pathfinder', name: 'AURELIA-7 · PATHFINDER', short: 'Balanced Clipper', fuel: 120, hull: 100, scanBonus: 1.0, sailEfficiency: 1.0, perk: 'Balanced 120 Fuel, crisp mid-range pulse radar & rover telemetry.' },
   { id: 'slingshot', name: 'ZEPHYR-3 · SLINGSHOT', short: 'Solar-Wind Racer', fuel: 108, hull: 92, scanBonus: 0.96, sailEfficiency: 1.25, perk: '+25% Solar-Wind sail thrust & deeper gravity slingshot savings.' },
@@ -21,56 +20,54 @@ export const MUTATIONS = {
   seismic_amp: { id: 'seismic_amp', label: 'SEISMIC AMP', short: '+40% Drill & Shield', detail: 'Amplifies rover drill core yield +40% and shields geyser vents.' },
 };
 
+const mkSite = ([id, name, ring, angle, orbitSpeed, radius, kind, palette, dataValue, mutationId, finding, strata, extra]) => ({
+  id, name, ring, angle, orbitSpeed, radius, kind, palette, dataValue, mutationId, finding, strata, ...extra,
+});
+
 export const ANOMALY_TEMPLATES = [
-  { id: 'solar-reliquary', name: 'SOLAR RELIQUARY', ring: 2, angle: 0.92, orbitR: 495, orbitSpeed: 0.004, radius: 44, kind: 'relic', palette: ['#fde047', '#713f12', '#fef9c3'], dataValue: 640, mutationId: 'belt_deflector',
-    finding: 'Triangulated precursor ark yields Magnetic Belt Deflector (-75% belt dmg)!', strata: ['Amber Shield Foil', 'Magneto-Coil Ring', 'Belt Deflector Matrix'] },
-  { id: 'phase-obelisk', name: 'PHASE OBELISK', ring: 3, angle: 2.42, orbitR: 755, orbitSpeed: 0.003, radius: 48, kind: 'crystal', palette: ['#5eead4', '#134e4a', '#ccfbf1'], dataValue: 780, mutationId: 'seismic_amp',
-    finding: 'Resonant Obelisk tunes drills (+40% Core Yield & Geyser Shield)!', strata: ['Harmonic Basalt', 'Cryo-Damping Lattice', 'Seismic Amplifier'] },
-  { id: 'astra-monolith', name: 'ASTRA MONOLITH', ring: 3, angle: -0.78, orbitR: 830, orbitSpeed: 0.002, radius: 52, kind: 'zenith', palette: ['#c084fc', '#3b0764', '#f3e8ff'], dataValue: 880, mutationId: null,
-    finding: 'Uncharted deep-space monolith broadcasting ancient outer-rim star coordinates.', strata: ['Obsidian Plinth', 'Aetheric Conduit', 'Star-Bridge Ledger'] },
-];
+  ['solar-reliquary', 'SOLAR RELIQUARY', 2, 0.92, 0.004, 44, 'relic', ['#fde047', '#713f12', '#fef9c3'], 640, 'belt_deflector',
+    'Triangulated precursor ark yields Magnetic Belt Deflector (-75% belt dmg)!', ['Amber Shield Foil', 'Magneto-Coil Ring', 'Belt Deflector Matrix'], { orbitR: 495 }],
+  ['phase-obelisk', 'PHASE OBELISK', 3, 2.42, 0.003, 48, 'crystal', ['#5eead4', '#134e4a', '#ccfbf1'], 780, 'seismic_amp',
+    'Resonant Obelisk tunes drills (+40% Core Yield & Geyser Shield)!', ['Harmonic Basalt', 'Cryo-Damping Lattice', 'Seismic Amplifier'], { orbitR: 755 }],
+  ['astra-monolith', 'ASTRA MONOLITH', 3, -0.78, 0.002, 52, 'zenith', ['#c084fc', '#3b0764', '#f3e8ff'], 880, null,
+    'Uncharted deep-space monolith broadcasting ancient outer-rim star coordinates.', ['Obsidian Plinth', 'Aetheric Conduit', 'Star-Bridge Ledger'], { orbitR: 830 }],
+].map(mkSite);
 
 export const SITE_TEMPLATES = [
-  { id: 'solaris-relay', name: 'SOLARIS RELAY', ring: 1, angle: -0.78, orbitSpeed: 0.008, radius: 46, kind: 'station', palette: ['#f7f1e3', '#c87a2b', '#33d6c8'], dataValue: 120, mutationId: null, isHome: true,
-    finding: 'Home beacon calibrated. Free hull repair & full solar-cell refuel.', strata: ['Alloy Hull Plating', 'Solar Capacitor Bank', 'Relay Telemetry Core'] },
-  { id: 'ochre-mesa', name: 'OCHRE MESA', ring: 1, angle: 0.55, orbitSpeed: 0.009, radius: 42, kind: 'canyon', palette: ['#e07a47', '#8c3b1e', '#f5c28c'], dataValue: 180, mutationId: null,
-    finding: 'Layered iron-oxide canyon shelves show ancient solar-tide channels.', strata: ['Red Silt Terrace', 'Basalt Fossil Bed', 'Magnetite Aquifer'] },
-  { id: 'verdant-ring', name: 'VERDANT RING', ring: 1, angle: 2.15, orbitSpeed: 0.008, radius: 44, kind: 'biome', palette: ['#38b28b', '#175e4d', '#b8f2d8'], dataValue: 210, mutationId: null,
-    finding: 'Moss-covered orbital greenhouse still cycling oxygen & seed vaults.', strata: ['Canopy Hydroponics', 'Root Bio-Filter', 'Seed Vault Alloy'] },
-  { id: 'basalt-anvil', name: 'BASALT ANVIL', ring: 1, angle: 3.85, orbitSpeed: 0.010, radius: 42, kind: 'volcanic', palette: ['#d9534f', '#522227', '#fbb657'], dataValue: 220, mutationId: 'ion_sail',
-    finding: 'Recovered Ion Sail Loom from magnetic caldera core.', strata: ['Scorched Pumice', 'Obsidian Conduit', 'Ion Sail Loom Cache'] },
-  { id: 'khora-iv', name: 'KHORA-IV', ring: 2, angle: -0.22, orbitSpeed: 0.006, radius: 58, kind: 'ice', palette: ['#67e8f9', '#164e63', '#e0f2fe'], dataValue: 420, mutationId: 'corona_skim',
-    finding: 'Cryo-Spore Membrane extracted under ice shelf — enables Corona Skim!', strata: ['Fractured Frost Crust', 'Brine Resonance Duct', 'Cryo-Spore Membrane'] },
-  { id: 'aether-giant', name: 'AETHER GIANT', ring: 2, angle: 0.28, orbitSpeed: 0.005, radius: 86, kind: 'ringed', palette: ['#f5b041', '#874d14', '#fdebd0'], dataValue: 380, mutationId: null, slingshot: true,
-    finding: 'Banded amber gas giant offers -55% fuel gravity slingshot corridor.', strata: ['Upper Amber Cloud', 'Metallic Hydrogen Shear', 'Grav-Beacon Core'] },
-  { id: 'drift-freighter', name: 'DRIFT FREIGHTER', ring: 2, angle: 2.65, orbitSpeed: 0.007, radius: 38, kind: 'wreck', palette: ['#e2c07d', '#5c4b32', '#33d6c8'], dataValue: 360, mutationId: null,
-    finding: 'Survey barge flight logs reveal Belt Pass β and outer vault beacons.', strata: ['Decompressed Bay', 'Flight Recorder Vault', 'Reserve Fuel Pod'] },
-  { id: 'glass-spires', name: 'GLASS SPIRES', ring: 2, angle: 4.35, orbitSpeed: 0.006, radius: 48, kind: 'crystal', palette: ['#a78bfa', '#3b2675', '#e9d5ff'], dataValue: 410, mutationId: 'echo_lens',
-    finding: 'Prism quartz array amplifies lidar pulses 2× into Ring III fog.', strata: ['Refractive Scree', 'Resonant Quartz Vein', 'Seismic Echo Lens'] },
-  { id: 'sundial-vault', name: 'SUNDIAL VAULT', ring: 3, angle: 0.06, orbitSpeed: 0.003, radius: 54, kind: 'relic', palette: ['#fbbf24', '#4b3621', '#fef3c7'], dataValue: 760, mutationId: 'warp_cartograph', hiddenInFog: true,
-    finding: 'Precursor astrolabe awakens outer-ring slipstreams & doubles relic data.', strata: ['Gilded Sundial Plate', 'Chronometer Gearwork', 'Warp Cartograph Matrix'] },
-  { id: 'corona-archive', name: 'CORONA ARCHIVE', ring: 3, angle: 1.72, orbitSpeed: 0.004, radius: 50, kind: 'observatory', palette: ['#38bdf8', '#1e3a5f', '#bae6fd'], dataValue: 720, mutationId: null, hiddenInFog: true,
-    finding: 'High-orbit prism library archiving 4,000 years of stellar flare harmonics.', strata: ['Solar Mirror Deck', 'Glass Memory Cylinders', 'Harmonic Index'] },
-  { id: 'echo-abyss', name: 'ECHO ABYSS', ring: 3, angle: 3.38, orbitSpeed: 0.003, radius: 50, kind: 'abyss', palette: ['#2dd4bf', '#133a44', '#99f6e4'], dataValue: 790, mutationId: null, hiddenInFog: true,
-    finding: 'Bioluminescent trench moon pulsing with sub-surface acoustic beacons.', strata: ['Abyssal Silt Shell', 'Luminescent Reef Vein', 'Acoustic Monolith'] },
-  { id: 'zenith-beacon', name: 'ZENITH BEACON', ring: 3, angle: 4.92, orbitSpeed: 0.003, radius: 62, kind: 'zenith', palette: ['#fcd34d', '#7c2d12', '#fffbeb'], dataValue: 1100, mutationId: null, hiddenInFog: true,
-    finding: 'Outermost Solar Anchor awakened! Deep Frontier Atlas calibrated.', strata: ['Outer Brass Bastion', 'Plasma Conduit Ring', 'Zenith Star-Chart'] },
-];
+  ['solaris-relay', 'SOLARIS RELAY', 1, -0.78, 0.008, 46, 'station', ['#f7f1e3', '#c87a2b', '#33d6c8'], 120, null,
+    'Home beacon calibrated. Free hull repair & full solar-cell refuel.', ['Alloy Hull Plating', 'Solar Capacitor Bank', 'Relay Telemetry Core'], { isHome: true }],
+  ['ochre-mesa', 'OCHRE MESA', 1, 0.55, 0.009, 42, 'canyon', ['#e07a47', '#8c3b1e', '#f5c28c'], 180, null,
+    'Layered iron-oxide canyon shelves show ancient solar-tide channels.', ['Red Silt Terrace', 'Basalt Fossil Bed', 'Magnetite Aquifer']],
+  ['verdant-ring', 'VERDANT RING', 1, 2.15, 0.008, 44, 'biome', ['#38b28b', '#175e4d', '#b8f2d8'], 210, null,
+    'Moss-covered orbital greenhouse still cycling oxygen & seed vaults.', ['Canopy Hydroponics', 'Root Bio-Filter', 'Seed Vault Alloy']],
+  ['basalt-anvil', 'BASALT ANVIL', 1, 3.85, 0.010, 42, 'volcanic', ['#d9534f', '#522227', '#fbb657'], 220, 'ion_sail',
+    'Recovered Ion Sail Loom from magnetic caldera core.', ['Scorched Pumice', 'Obsidian Conduit', 'Ion Sail Loom Cache']],
+  ['khora-iv', 'KHORA-IV', 2, -0.22, 0.006, 58, 'ice', ['#67e8f9', '#164e63', '#e0f2fe'], 420, 'corona_skim',
+    'Cryo-Spore Membrane extracted under ice shelf — enables Corona Skim!', ['Fractured Frost Crust', 'Brine Resonance Duct', 'Cryo-Spore Membrane']],
+  ['aether-giant', 'AETHER GIANT', 2, 0.28, 0.005, 86, 'ringed', ['#f5b041', '#874d14', '#fdebd0'], 380, null,
+    'Banded amber gas giant offers -55% fuel gravity slingshot corridor.', ['Upper Amber Cloud', 'Metallic Hydrogen Shear', 'Grav-Beacon Core'], { slingshot: true }],
+  ['drift-freighter', 'DRIFT FREIGHTER', 2, 2.65, 0.007, 38, 'wreck', ['#e2c07d', '#5c4b32', '#33d6c8'], 360, null,
+    'Survey barge flight logs reveal Belt Pass β and outer vault beacons.', ['Decompressed Bay', 'Flight Recorder Vault', 'Reserve Fuel Pod']],
+  ['glass-spires', 'GLASS SPIRES', 2, 4.35, 0.006, 48, 'crystal', ['#a78bfa', '#3b2675', '#e9d5ff'], 410, 'echo_lens',
+    'Prism quartz array amplifies lidar pulses 2× into Ring III fog.', ['Refractive Scree', 'Resonant Quartz Vein', 'Seismic Echo Lens']],
+  ['sundial-vault', 'SUNDIAL VAULT', 3, 0.06, 0.003, 54, 'relic', ['#fbbf24', '#4b3621', '#fef3c7'], 760, 'warp_cartograph',
+    'Precursor astrolabe awakens outer-ring slipstreams & doubles relic data.', ['Gilded Sundial Plate', 'Chronometer Gearwork', 'Warp Cartograph Matrix'], { hiddenInFog: true }],
+  ['corona-archive', 'CORONA ARCHIVE', 3, 1.72, 0.004, 50, 'observatory', ['#38bdf8', '#1e3a5f', '#bae6fd'], 720, null,
+    'High-orbit prism library archiving 4,000 years of stellar flare harmonics.', ['Solar Mirror Deck', 'Glass Memory Cylinders', 'Harmonic Index'], { hiddenInFog: true }],
+  ['echo-abyss', 'ECHO ABYSS', 3, 3.38, 0.003, 50, 'abyss', ['#2dd4bf', '#133a44', '#99f6e4'], 790, null,
+    'Bioluminescent trench moon pulsing with sub-surface acoustic beacons.', ['Abyssal Silt Shell', 'Luminescent Reef Vein', 'Acoustic Monolith'], { hiddenInFog: true }],
+  ['zenith-beacon', 'ZENITH BEACON', 3, 4.92, 0.003, 62, 'zenith', ['#fcd34d', '#7c2d12', '#fffbeb'], 1100, null,
+    'Outermost Solar Anchor awakened! Deep Frontier Atlas calibrated.', ['Outer Brass Bastion', 'Plasma Conduit Ring', 'Zenith Star-Chart'], { hiddenInFog: true }],
+].map(mkSite);
 
-export const VIEW_WIDTH = 1280;
-export const VIEW_HEIGHT = 800;
-export const WORLD_WIDTH = 2400;
-export const WORLD_HEIGHT = 1800;
-export const STAR_CENTER = { x: 1200, y: 900 };
-
+export const VIEW_WIDTH = 1280, VIEW_HEIGHT = 800, WORLD_WIDTH = 2400, WORLD_HEIGHT = 1800, STAR_CENTER = { x: 1200, y: 900 };
 export const PHYSICS = {
   thrustAccel: 420, overburnMult: 1.65, turnSpeed: 3.5, linearDrag: 0.78, maxSpeed: 395, baseBurnPerSec: 4.4,
   slingshotSavings: 0.55, squallPenalty: 1.65, scanCost: 2, baseScanRadius: 460, scanSpeed: 640, eclipseDays: 30,
   daysPerSec: 0.25, coronaDangerRadius: 158, coronaSkimRadius: 245, dockRadius: 64,
 };
-
 export const THROTTLE_MODES = {
-  thrift: { id: 'thrift', label: 'COAST', thrustMult: 0.68, burnMult: 0.55, dragMult: 0.70, color: '#33d6c8' },
-  cruise: { id: 'cruise', label: 'CRUISE', thrustMult: 1.0, burnMult: 1.0, dragMult: 1.0, color: '#fbbf24' },
+  thrift: { id: 'thrift', label: 'COAST', thrustMult: 0.68, burnMult: 0.55, dragMult: 0.7, color: '#33d6c8' },
+  cruise: { id: 'cruise', label: 'CRUISE', thrustMult: 1, burnMult: 1, dragMult: 1, color: '#fbbf24' },
   overburn: { id: 'overburn', label: 'BURN', thrustMult: 1.65, burnMult: 1.75, dragMult: 1.05, color: '#f97316' },
 };

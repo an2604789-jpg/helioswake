@@ -1,4 +1,4 @@
-// 远征里程碑成就评级与航路历史轨迹记录
+// 远征里程碑评级与航路历史轨迹记录
 import { MUTATIONS } from './config.js';
 
 export const MILESTONE_DEFS = [
@@ -8,44 +8,21 @@ export const MILESTONE_DEFS = [
   { id: 'frontier_pioneer', label: 'RING III PIONEER', hint: 'Survey 1+ Ring III World' },
 ];
 
-/** 实时评估当前远征的 4 项里程碑及综合评级 */
 export function evaluateMilestones(state) {
   const mutCount = Object.keys(MUTATIONS).filter((k) => state.mutations[k]).length;
   const relays = state.sites.filter((s) => s.hasRelay && !s.isHome).length;
-  const ring3Surveyed = state.sites.filter((s) => s.ring === 3 && s.surveyed).length;
-
-  const doneMap = {
-    slingshot_ace: state.fuelStats.slingshotSaved >= 12,
-    mutation_seeker: mutCount >= 2,
-    relay_architect: relays >= 2,
-    frontier_pioneer: ring3Surveyed >= 1,
-  };
-
-  const items = MILESTONE_DEFS.map((m) => ({
-    ...m,
-    done: Boolean(doneMap[m.id]),
-  }));
+  const ring3 = state.sites.filter((s) => s.ring === 3 && s.surveyed).length;
+  const doneMap = { slingshot_ace: state.fuelStats.slingshotSaved >= 12, mutation_seeker: mutCount >= 2, relay_architect: relays >= 2, frontier_pioneer: ring3 >= 1 };
+  const items = MILESTONE_DEFS.map((m) => ({ ...m, done: Boolean(doneMap[m.id]) }));
   const unlockedCount = items.filter((i) => i.done).length;
   const grade = unlockedCount >= 4 ? 'S' : unlockedCount >= 3 ? 'A' : unlockedCount >= 1 ? 'B' : 'C';
-
   return { items, unlockedCount, grade };
 }
 
-/** 记录航路轨迹段（供星图淡化虚线与 Codex Frontier Radar 绘制） */
-export function recordRouteLeg(state, fromX, fromY, site) {
+export function recordRouteLeg(state, x1, y1, site) {
   if (!site) return;
   const prev = state.routeHistory[state.routeHistory.length - 1];
   if (prev && prev.siteId === site.id) return;
-  state.routeHistory.push({
-    x1: fromX,
-    y1: fromY,
-    x2: site.x,
-    y2: site.y,
-    siteId: site.id,
-    ring: site.ring,
-    isMutation: Boolean(site.mutationId),
-  });
-  if (state.routeHistory.length > 16) {
-    state.routeHistory.shift();
-  }
+  state.routeHistory.push({ x1, y1, x2: site.x, y2: site.y, siteId: site.id, ring: site.ring, isMutation: Boolean(site.mutationId) });
+  if (state.routeHistory.length > 16) state.routeHistory.shift();
 }
