@@ -14,71 +14,36 @@ export function createRng(seed = 17) {
 
 /** 生成三环天体遗址、未探索三角奇点、太阳风流线带与离子风暴区 */
 export function generateStarSystem(seed = 17) {
-  const rng = createRng(seed);
-  const depths = [0.25, 0.6, 1.0];
-  const stars = [];
+  const rng = createRng(seed), depths = [0.25, 0.6, 1.0], stars = [];
   for (let i = 0; i < 280; i += 1) {
-    stars.push({
-      x: rng() * WORLD_WIDTH,
-      y: rng() * WORLD_HEIGHT,
-      r: 0.7 + rng() * 1.9,
-      alpha: 0.24 + rng() * 0.68,
-      warm: rng() > 0.62,
-      depth: depths[i % depths.length],
-    });
+    stars.push({ x: rng() * WORLD_WIDTH, y: rng() * WORLD_HEIGHT, r: 0.7 + rng() * 1.9, alpha: 0.24 + rng() * 0.68, warm: rng() > 0.62, depth: depths[i % depths.length] });
   }
 
   const sites = SITE_TEMPLATES.map((tpl) => {
     const ringSpec = RING_SPECS.find((r) => r.id === tpl.ring);
     const orbitR = ringSpec.radius + (tpl.isHome ? -18 : (rng() - 0.5) * 28);
     return {
-      ...tpl,
-      orbitR,
-      x: STAR_CENTER.x + Math.cos(tpl.angle) * orbitR,
-      y: STAR_CENTER.y + Math.sin(tpl.angle) * orbitR * 0.84,
-      scanned: tpl.ring === 1,
-      discovered: Boolean(tpl.isHome),
-      surveyed: false,
-      hasRelay: Boolean(tpl.isHome),
-      signalStrength: tpl.ring === 1 ? 100 : 0,
-      coreDrilled: false,
-      surfaceSwept: false,
-      echoFlash: 0,
+      ...tpl, orbitR, x: STAR_CENTER.x + Math.cos(tpl.angle) * orbitR, y: STAR_CENTER.y + Math.sin(tpl.angle) * orbitR * 0.84,
+      scanned: tpl.ring === 1, discovered: Boolean(tpl.isHome), surveyed: false, hasRelay: Boolean(tpl.isHome),
+      signalStrength: tpl.ring === 1 ? 100 : 0, coreDrilled: false, surfaceSwept: false, echoFlash: 0,
     };
   });
 
   const anomalies = ANOMALY_TEMPLATES.map((tpl) => ({
-    ...tpl,
-    x: STAR_CENTER.x + Math.cos(tpl.angle) * tpl.orbitR,
-    y: STAR_CENTER.y + Math.sin(tpl.angle) * tpl.orbitR * 0.84,
-    revealed: false,
-    triangulated: false,
-    scanned: false,
-    discovered: false,
-    surveyed: false,
-    hasRelay: false,
-    signalStrength: 0,
-    coreDrilled: false,
-    surfaceSwept: false,
-    echoFlash: 0,
+    ...tpl, x: STAR_CENTER.x + Math.cos(tpl.angle) * tpl.orbitR, y: STAR_CENTER.y + Math.sin(tpl.angle) * tpl.orbitR * 0.84,
+    revealed: false, triangulated: false, scanned: false, discovered: false, surveyed: false, hasRelay: false, signalStrength: 0, coreDrilled: false, surfaceSwept: false, echoFlash: 0,
   }));
 
-  // 太阳风顺流航道（金色切线流带，适配 2400×1800 半径）
   const slipstreams = [
     { ring: 1.55, radius: 425, startAng: -0.95, span: 1.55, dir: 1 },
     { ring: 2.15, radius: 590, startAng: 1.65, span: 1.60, dir: 1 },
     { ring: 2.75, radius: 740, startAng: -0.50, span: 1.35, dir: -1 },
   ];
 
-  // 离子风暴区（发现 Ion Sail 后转化为零油耗 +80% 超频区）
   const squalls = [
     { angle: 1.25, orbitR: 520, radius: 105, orbitSpeed: 0.008 },
     { angle: 3.92, orbitR: 680, radius: 112, orbitSpeed: -0.006 },
-  ].map((sq) => ({
-    ...sq,
-    x: STAR_CENTER.x + Math.cos(sq.angle) * sq.orbitR,
-    y: STAR_CENTER.y + Math.sin(sq.angle) * sq.orbitR * 0.84,
-  }));
+  ].map((sq) => ({ ...sq, x: STAR_CENTER.x + Math.cos(sq.angle) * sq.orbitR, y: STAR_CENTER.y + Math.sin(sq.angle) * sq.orbitR * 0.84 }));
 
   return { stars, sites, anomalies, slipstreams, squalls };
 }
@@ -107,14 +72,8 @@ export function stepOrbits(state, dt) {
 
 /** 采样飞船当前位置处的太阳风、引力弹弓与日冕场 */
 export function sampleFlowField(state, x, y) {
-  const dx = x - STAR_CENTER.x;
-  const dy = (y - STAR_CENTER.y) / 0.84;
-  const dist = Math.hypot(dx, dy);
-  const ang = Math.atan2(dy, dx);
-
-  let inSlipstream = false;
-  let windVx = 0;
-  let windVy = 0;
+  const dx = x - STAR_CENTER.x, dy = (y - STAR_CENTER.y) / 0.84, dist = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+  let inSlipstream = false, windVx = 0, windVy = 0;
 
   for (const stream of state.slipstreams) {
     if (Math.abs(dist - stream.radius) < 54) {
@@ -131,21 +90,10 @@ export function sampleFlowField(state, x, y) {
   for (const site of state.sites) {
     if (!site.slingshot && site.ring < 2) continue;
     const sd = Math.hypot(x - site.x, y - site.y);
-    const laneR = site.radius + 98;
-    if (sd > site.radius + 8 && sd < laneR + 28) {
-      slingshotSite = site;
-      break;
-    }
+    if (sd > site.radius + 8 && sd < site.radius + 126) { slingshotSite = site; break; }
   }
 
-  let inSquall = false;
-  for (const sq of state.squalls) {
-    if (Math.hypot(x - sq.x, y - sq.y) <= sq.radius) {
-      inSquall = true;
-      break;
-    }
-  }
-
+  const inSquall = state.squalls.some((sq) => Math.hypot(x - sq.x, y - sq.y) <= sq.radius);
   const inCorona = Math.hypot(x - STAR_CENTER.x, y - STAR_CENTER.y) <= 245;
   return { inSlipstream, slingshotSite, inSquall, inCorona, windVx, windVy };
 }

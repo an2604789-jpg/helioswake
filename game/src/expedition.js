@@ -13,15 +13,13 @@ export function createExpeditionState(charterId = 'pathfinder', seed = 17, mode 
   const charter = CHARTERS.find((c) => c.id === charterId) || CHARTERS[0];
   const system = generateStarSystem(seed);
   const home = system.sites.find((s) => s.isHome) || system.sites[0];
-  const startAngle = home.angle + 0.18;
-  const shipX = home.x + 56;
-  const shipY = home.y + 38;
+  const startAngle = home.angle + 0.18, shipX = home.x + 56, shipY = home.y + 38;
 
   return {
     mode, charterId: charter.id, charterName: charter.name, throttleMode: 'cruise', seed,
     time: 0, windPhase: 0, flarePhase: 0, impactCooldown: 0, hazardHits: 0, beltClearPasses: 0,
     day: 1.0, eclipseDays: PHYSICS.eclipseDays, fuel: charter.fuel, maxFuel: charter.fuel,
-    hull: charter.hull, maxHull: charter.hull, data: 0, muted: false, codexOpen: false,
+    hull: charter.hull, maxHull: charter.hull, data: 0, muted: false, codexOpen: false, logCollapsed: false,
     scanCooldown: 0, strandedTimer: 0, relayTopupCooldown: 0,
     stars: system.stars, sites: system.sites, anomalies: system.anomalies, slipstreams: system.slipstreams, squalls: system.squalls, asteroids: generateAsteroidBelt(seed),
     camera: { x: shipX, y: shipY, zoom: 1.0, targetZoom: 1.0, mode: 'follow' },
@@ -48,8 +46,7 @@ export function toggleCameraMode(state) {
 }
 
 export function findNearestDockableSite(state) {
-  let best = null;
-  let bestDist = Infinity;
+  let best = null, bestDist = Infinity;
   for (const site of state.sites) {
     const dist = Math.hypot(state.ship.x - site.x, state.ship.y - site.y);
     if (dist <= PHYSICS.dockRadius + site.radius * 0.72 && dist < bestDist) { best = site; bestDist = dist; }
@@ -114,7 +111,7 @@ function stepCamera(state, dt) {
   const cam = state.camera;
   cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 6.5);
   if (cam.mode === 'sector') { cam.x += (STAR_CENTER.x + 260 - cam.x) * Math.min(1, dt * 6.5); cam.y += (STAR_CENTER.y - 30 - cam.y) * Math.min(1, dt * 6.5); return; }
-  const halfW = (VIEW_WIDTH * 0.5) / cam.zoom; const halfH = (VIEW_HEIGHT * 0.5) / cam.zoom;
+  const halfW = (VIEW_WIDTH * 0.5) / cam.zoom, halfH = (VIEW_HEIGHT * 0.5) / cam.zoom;
   const tx = clamp(state.ship.x + state.ship.vx * 0.18 + 90, halfW, WORLD_WIDTH - halfW);
   const ty = clamp(state.ship.y + state.ship.vy * 0.14, halfH, WORLD_HEIGHT - halfH);
   cam.x += (tx - cam.x) * Math.min(1, dt * 7.5); cam.y += (ty - cam.y) * Math.min(1, dt * 7.5);
@@ -145,13 +142,10 @@ export function stepExpedition(state, input, dt) {
   if (dock && dock.isHome && (state.fuel < state.maxFuel || state.hull < state.maxHull)) {
     state.fuel = state.maxFuel; state.hull = state.maxHull;
     if (state.relayTopupCooldown <= 0) { state.relayTopupCooldown = 4.0; state.toast = { text: 'SOLARIS RELAY: FULL FUEL & HULL RESTORED', timer: 2.2 }; state.pendingSfx.push('discovery'); }
-  } else if (dock && dock.hasRelay && state.fuel < state.maxFuel * 0.55) {
-    state.fuel = Math.min(state.maxFuel, state.fuel + 18 * dt);
-  }
+  } else if (dock && dock.hasRelay && state.fuel < state.maxFuel * 0.55) state.fuel = Math.min(state.maxFuel, state.fuel + 18 * dt);
 
   state.day = Math.min(state.eclipseDays, state.day + dt * PHYSICS.daysPerSec);
-  const surveyedCount = state.sites.filter((s) => s.surveyed).length;
-  const speed = Math.hypot(state.ship.vx, state.ship.vy);
+  const surveyedCount = state.sites.filter((s) => s.surveyed).length, speed = Math.hypot(state.ship.vx, state.ship.vy);
   state.strandedTimer = state.fuel <= 0.01 && speed < 8 && (!dock || !dock.hasRelay) ? state.strandedTimer + dt : 0;
 
   if (state.hull <= 0) finishExpedition(state, false, 'HULL BREACH', 'Extreme solar heat or belt impacts fractured the hull.');

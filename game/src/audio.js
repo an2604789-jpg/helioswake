@@ -44,43 +44,17 @@ function playTone(freq, duration, type = 'sine', gainPeak = 0.08, delay = 0, fre
 /** 根据事件类型播放对应星际反馈音 */
 export function playSfx(kind, muted = false) {
   if (muted) return;
-  switch (kind) {
-    case 'scan':
-      playTone(460, 0.28, 'sine', 0.07, 0, 740);
-      break;
-    case 'echo':
-      playTone(680, 0.22, 'triangle', 0.06, 0.02, 880);
-      break;
-    case 'dock':
-      playTone(210, 0.16, 'triangle', 0.08, 0, 320);
-      playTone(320, 0.18, 'sine', 0.06, 0.08, 420);
-      break;
-    case 'drill':
-      playTone(150, 0.35, 'sawtooth', 0.06, 0, 95);
-      playTone(620, 0.28, 'triangle', 0.05, 0.05, 920);
-      break;
-    case 'discovery':
-      playTone(523.25, 0.18, 'sine', 0.07, 0);
-      playTone(659.25, 0.22, 'sine', 0.07, 0.09);
-      break;
-    case 'mutation':
-      playTone(440, 0.2, 'triangle', 0.08, 0);
-      playTone(554.37, 0.22, 'triangle', 0.08, 0.08);
-      playTone(659.25, 0.3, 'sine', 0.09, 0.16);
-      playTone(880, 0.35, 'sine', 0.08, 0.25);
-      break;
-    case 'victory':
-      playTone(523.25, 0.22, 'sine', 0.08, 0);
-      playTone(659.25, 0.22, 'sine', 0.08, 0.12);
-      playTone(783.99, 0.24, 'sine', 0.08, 0.24);
-      playTone(1046.5, 0.4, 'triangle', 0.09, 0.36);
-      break;
-    case 'gameover':
-      playTone(260, 0.32, 'sawtooth', 0.05, 0, 140);
-      break;
-    default:
-      break;
-  }
+  const tones = {
+    scan: [[460, 0.28, 'sine', 0.07, 0, 740]],
+    echo: [[680, 0.22, 'triangle', 0.06, 0.02, 880]],
+    dock: [[210, 0.16, 'triangle', 0.08, 0, 320], [320, 0.18, 'sine', 0.06, 0.08, 420]],
+    drill: [[150, 0.35, 'sawtooth', 0.06, 0, 95], [620, 0.28, 'triangle', 0.05, 0.05, 920]],
+    discovery: [[523.25, 0.18, 'sine', 0.07, 0], [659.25, 0.22, 'sine', 0.07, 0.09]],
+    mutation: [[440, 0.2, 'triangle', 0.08, 0], [554.37, 0.22, 'triangle', 0.08, 0.08], [659.25, 0.3, 'sine', 0.09, 0.16], [880, 0.35, 'sine', 0.08, 0.25]],
+    victory: [[523.25, 0.22, 'sine', 0.08, 0], [659.25, 0.22, 'sine', 0.08, 0.12], [783.99, 0.24, 'sine', 0.08, 0.24], [1046.5, 0.4, 'triangle', 0.09, 0.36]],
+    gameover: [[260, 0.32, 'sawtooth', 0.05, 0, 140]],
+  };
+  for (const args of tones[kind] || []) playTone(...args);
 }
 
 /** 实时驱动太阳帆顺流与引擎推进的连续低噪 WebAudio 音景 */

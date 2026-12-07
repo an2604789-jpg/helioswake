@@ -1,39 +1,8 @@
-// 行星地表着陆探测车：1280px横截面视口、对准锁定精钻、冰/热泉喷口与三选一科研决策
+// 行星地表探测车引擎：1280px 地质剖面、对齐锁定激光钻探、间歇泉周期与三选一科研动作
 import { MUTATIONS, RING_SPECS, VIEW_WIDTH } from './config.js';
 import { createRng } from './starfield.js';
 
-function hashSiteSeed(siteId) {
-  let h = 2166136261;
-  for (let i = 0; i < siteId.length; i += 1) {
-    h ^= siteId.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-/** 线性插值查询地表地形高度 y */
-export function getTerrainY(terrain, x) {
-  if (!terrain || terrain.length === 0) return 500;
-  const clamped = Math.max(0, Math.min(VIEW_WIDTH, x));
-  const step = VIEW_WIDTH / (terrain.length - 1);
-  const idx = Math.min(terrain.length - 2, Math.floor(clamped / step));
-  const t = (clamped - idx * step) / step;
-  return terrain[idx].y * (1 - t) + terrain[idx + 1].y * t;
-}
-
-/** 返回探测车 ±84px 内最接近的地层矿脉节点 */
-export function getAlignedNode(rover) {
-  if (!rover) return null;
-  let best = null;
-  let bestDx = Infinity;
-  for (const n of rover.nodes) {
-    const dx = Math.abs(rover.x - n.x);
-    if (dx <= 84 && dx < bestDx) { best = n; bestDx = dx; }
-  }
-  return best;
-}
-
-/** 初始化行星地表探测车会话 */
+/** 初始化行星地表探测车勘探会话 */
 export function enterSurfaceSurvey(state, site) {
   const rng = createRng(state.seed ^ hashSiteSeed(site.id));
   const baseElevation = 474 + (site.ring - 1) * 8;
@@ -41,8 +10,10 @@ export function enterSurfaceSurvey(state, site) {
   const terrain = [];
   for (let i = 0; i < samples; i += 1) {
     const x = (VIEW_WIDTH * i) / (samples - 1);
-    terrain.push({ x, y: baseElevation + Math.sin(i * 0.42 + rng() * 0.5) * 24 + Math.cos(i * 0.19) * 16 + (i > 10 && i < 24 ? -15 : 0) });
+    const y = baseElevation + Math.sin(i * 0.42 + rng() * 0.5) * 24 + Math.cos(i * 0.19) * 16 + (i > 10 && i < 24 ? -15 : 0);
+    terrain.push({ x, y });
   }
+
   const ringSpec = RING_SPECS.find((r) => r.id === site.ring);
   const mult = ringSpec ? ringSpec.yieldMult : 1;
   const nodeXs = [275, 640, 1005];
@@ -58,20 +29,38 @@ export function enterSurfaceSurvey(state, site) {
     yieldData: Math.round((70 + idx * 55) * mult),
     pulse: 0,
   }));
+
   const vents = site.isHome ? [] : [390 + Math.round(rng() * 120), 790 + Math.round(rng() * 130)].map((vx, i) => ({
-    x: vx, phase: i * 1.9 + rng() * 1.4, period: 3.4, active: false, warmup: false,
+    x: vx,
+    phase: i * 1.9 + rng() * 1.4,
+    period: 3.4,
+    active: false,
+    warmup: false,
   }));
 
   state.rover = {
-    siteId: site.id, x: 495, y: getTerrainY(terrain, 495), vx: 0, facing: 1, wheelPhase: 0,
-    beamTimer: 0, drillTimer: 0, drillTargetX: 495, ventCooldown: 0,
-    terrain, nodes, vents, dust: [], seismicWaves: [], surfaceBonusData: 0,
+    siteId: site.id,
+    x: 495,
+    y: getTerrainY(terrain, 495),
+    vx: 0,
+    facing: 1,
+    wheelPhase: 0,
+    beamTimer: 0,
+    drillTimer: 0,
+    drillTargetX: 495,
+    ventCooldown: 0,
+    terrain,
+    nodes,
+    vents,
+    dust: [],
+    seismicWaves: [],
+    surfaceBonusData: 0,
   };
   state.mode = 'surface';
   state.pendingSfx.push('dock');
 }
 
-/** 推进探测车移动、震波及间歇泉喷流 */
+/** 推进探测车驾驶、震波扫描与间歇泉喷发 */
 export function stepRover(state, input, dt) {
   const rover = state.rover;
   if (!rover) return;
@@ -86,7 +75,14 @@ export function stepRover(state, input, dt) {
   rover.wheelPhase += (rover.vx * dt) / 14;
 
   if (Math.abs(rover.vx) > 25 && Math.random() < 0.45) {
-    rover.dust.push({ x: rover.x - rover.facing * 24, y: rover.y - 2, vx: -rover.vx * 0.25 + (Math.random() - 0.5) * 24, vy: -14 - Math.random() * 24, r: 2 + Math.random() * 3, life: 0.55 });
+    rover.dust.push({
+      x: rover.x - rover.facing * 24,
+      y: rover.y - 2,
+      vx: -rover.vx * 0.25 + (Math.random() - 0.5) * 24,
+      vy: -14 - Math.random() * 24,
+      r: 2 + Math.random() * 3,
+      life: 0.55,
+    });
   }
 
   if (input.scanPressed && rover.beamTimer <= 0.15) {
@@ -97,7 +93,12 @@ export function stepRover(state, input, dt) {
     for (const node of rover.nodes) {
       if (Math.abs(node.x - rover.x) <= 185) {
         node.pulse = 1.2;
-        if (!node.scanned) { node.scanned = true; newly += 1; rover.surfaceBonusData += 25; state.data += 25; }
+        if (!node.scanned) {
+          node.scanned = true;
+          newly += 1;
+          rover.surfaceBonusData += 25;
+          state.data += 25;
+        }
       }
     }
     if (newly > 0) {
@@ -138,12 +139,7 @@ export function stepRover(state, input, dt) {
   }
 }
 
-function failAction(state, text) {
-  state.toast = { text, timer: 2.0 };
-  return { ok: false };
-}
-
-/** 执行地表三选一高价值科研勘探动作（位置对准触发 +30% 激光精钻加成） */
+/** 执行地表三选一高价值科研动作（对齐节点触发 +30% 激光精钻加成） */
 export function executeSurveyAction(state, action) {
   const rover = state.rover;
   if (!rover || state.mode !== 'surface') return { ok: false };
@@ -166,7 +162,11 @@ export function executeSurveyAction(state, action) {
     site.surveyed = true;
     rover.nodes[0].scanned = true;
     rover.nodes[0].extracted = true;
-    return { ok: true, action, site, dataGain, mutationId: null, headline: `Ridge sweep across ${site.strata[0]} (+${dataGain} Data).`, routeEffect: 'Zero hull wear · Surface stratum archived' };
+    return {
+      ok: true, action, site, dataGain, mutationId: null,
+      headline: `Ridge sweep across ${site.strata[0]} (+${dataGain} Data).`,
+      routeEffect: 'Zero hull wear · Surface stratum archived',
+    };
   }
 
   if (action === 'deep_core_drill') {
@@ -216,7 +216,47 @@ export function executeSurveyAction(state, action) {
     site.surveyed = true;
     rover.nodes[1].scanned = true;
     rover.nodes[1].extracted = true;
-    return { ok: true, action, site, dataGain, mutationId: null, headline: `Relay Spire anchored on ${site.name} (+35 Fuel, +10% Hull).`, routeEffect: 'Safe-Return Perimeter extended to orbit' };
+    return {
+      ok: true, action, site, dataGain, mutationId: null,
+      headline: `Relay Spire anchored on ${site.name} (+35 Fuel, +10% Hull).`,
+      routeEffect: 'Safe-Return Perimeter extended to orbit',
+    };
   }
+  return { ok: false };
+}
+
+/** 返回探测车 ±84px 内最接近的地层矿脉节点 */
+export function getAlignedNode(rover) {
+  if (!rover) return null;
+  let best = null;
+  let bestDx = Infinity;
+  for (const n of rover.nodes) {
+    const dx = Math.abs(rover.x - n.x);
+    if (dx <= 84 && dx < bestDx) { best = n; bestDx = dx; }
+  }
+  return best;
+}
+
+/** 线性插值查询地表地形高度 y */
+export function getTerrainY(terrain, x) {
+  if (!terrain || terrain.length === 0) return 500;
+  const clamped = Math.max(0, Math.min(VIEW_WIDTH, x));
+  const step = VIEW_WIDTH / (terrain.length - 1);
+  const idx = Math.min(terrain.length - 2, Math.floor(clamped / step));
+  const t = (clamped - idx * step) / step;
+  return terrain[idx].y * (1 - t) + terrain[idx + 1].y * t;
+}
+
+function hashSiteSeed(siteId) {
+  let h = 2166136261;
+  for (let i = 0; i < siteId.length; i += 1) {
+    h ^= siteId.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function failAction(state, text) {
+  state.toast = { text, timer: 2.0 };
   return { ok: false };
 }
